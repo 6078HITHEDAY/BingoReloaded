@@ -4,6 +4,7 @@
   "package": "io.github.steaf23.bingoreloadedcompanion.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "SlotHighlightMixin"
   ],
   "injectors": {
     "defaultRequire": 1

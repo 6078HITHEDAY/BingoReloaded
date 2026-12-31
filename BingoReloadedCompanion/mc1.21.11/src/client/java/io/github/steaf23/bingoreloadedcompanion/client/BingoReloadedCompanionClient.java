@@ -1,8 +1,11 @@
 package io.github.steaf23.bingoreloadedcompanion.client;
 
+import com.google.gson.JsonParseException;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.logging.LogUtils;
 import io.github.steaf23.bingoreloadedcompanion.BingoReloadedCompanion;
 import io.github.steaf23.bingoreloadedcompanion.card.BingoCard;
+import io.github.steaf23.bingoreloadedcompanion.client.config.Feature;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.BingoCardHudElement;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.ConfigurableHudRegistry;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.HudConfigManager;
@@ -21,10 +24,17 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import org.lwjgl.glfw.GLFW;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Set;
 
 public class BingoReloadedCompanionClient implements ClientModInitializer {
 
@@ -35,6 +45,31 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 	public static final Identifier BINGO_CARD_GAMEMODE = ConfigurableHudRegistry.registerSubElement("bingocard", "gamemode",
 			new HudInfo(false, 128, 32),
 			new HudPlacement(0, 0, true, 3.0f, 3.0f, 1.0));
+
+	public static final Identifier SHOPPING = ConfigurableHudRegistry.registerSubElement("bingocard", "shopping",
+			new HudInfo(false, 130, 88), new HudPlacement(0.77, 0.14, true, 2.0f, 2.0f, 0.95));
+
+	private static CraftingHints hints;
+
+	private static final Path FEATURES_PATH = FabricLoader.getInstance().getConfigDir()
+			.resolve("bingoreloadedcompanion-features.json");
+	private static Set<Feature> features = Set.of();
+
+	public static Set<Feature> features() {
+		return features;
+	}
+
+	public static void saveFeatures(Set<Feature> enabled) throws IOException {
+		if (features.equals(enabled)) return;
+		Feature.save(FEATURES_PATH, enabled);
+		features = Set.copyOf(enabled);
+		hints.configure(features);
+	}
+
+	public static int slotColor(Slot slot) {
+		Feature feature = slot.container instanceof Inventory ? Feature.INVENTORY : Feature.CONTAINER;
+		return features.contains(feature) ? hints.slotColor(slot.getItem()) : 0;
+	}
 
 	private static final HudConfigManager HUD_CONFIG = new HudConfigManager();
 
@@ -56,7 +91,13 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(new HudTimer());
 
 		BingoCardHudElement cardElement = new BingoCardHudElement(HUD_CONFIG);
-		CraftingHints hints = new CraftingHints(cardElement);
+		hints = new CraftingHints(cardElement);
+		try {
+			features = Feature.load(FEATURES_PATH);
+		} catch (IOException | JsonParseException error) {
+			LogUtils.getLogger().warn("Could not load Bingo features, leaving helpers disabled", error);
+		}
+		hints.configure(features);
 		ClientTickEvents.END_CLIENT_TICK.register(hints::tick);
 
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, "card_display"), cardElement);
@@ -67,6 +108,7 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 				ScreenEvents.afterRender(screen).register((renderedScreen, drawContext, mouseX, mouseY, tickDelta) -> {
 
 					cardElement.renderFromScreen(drawContext, tickDelta);
+					cardElement.tooltip(drawContext, mouseX, mouseY);
 				});
 				ScreenEvents.remove(screen).register((renderedScreen) -> {
 					cardElement.setRenderingInScreen(false);
@@ -98,6 +140,7 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(ServerUpdateCardPayload.ID,
 				(payload, context) -> {
 					BingoCard card = payload.getCard();
+					if (card != null && !card.hasValidGrid()) card = null;
 					cardElement.setCard(card);
 					hints.setCard(card);
 				});
@@ -107,6 +150,8 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 				});
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("bingoreloadedcompanion", "main"));
+		KeyMapping openPlan = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+				"key.bingoreloadedcompanion.plan", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, category));
 		KeyMapping toggleCardVisibility = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 				"key.bingoreloadedcompanion.toggle_card_visibility",
 				InputConstants.Type.KEYSYM,
@@ -142,6 +187,10 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 //		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (openPlan.consumeClick() && features.contains(Feature.PLANNER) && hints.card() != null && client.screen == null
+					&& client.player != null && !client.player.isSpectator()) {
+				client.setScreen(new PlanningScreen(hints));
+			}
 			if (toggleCardVisibility.consumeClick()) {
 				cardElement.setVisible(cardElement.isHidden());
 			}

@@ -60,7 +60,8 @@ public class BingoConfigScreen extends Screen {
 
 	private boolean removed = false;
 
-	private final List<Identifier> elements = List.of(BingoReloadedCompanionClient.BINGO_CARD_TASKS, BingoReloadedCompanionClient.BINGO_CARD_GAMEMODE);
+	private final List<Identifier> elements = List.of(BingoReloadedCompanionClient.BINGO_CARD_TASKS, BingoReloadedCompanionClient.BINGO_CARD_GAMEMODE,
+			BingoReloadedCompanionClient.SHOPPING);
 
 	protected BingoConfigScreen(Screen modMenuScreen, HudConfigManager hudConfig) {
 		super(Component.nullToEmpty("Bingo Reloaded Options"));
@@ -75,6 +76,8 @@ public class BingoConfigScreen extends Screen {
 		}
 		BingoCard testCard5x = new BingoCard(BingoGamemode.REGULAR, 5, testTasks);
 		previewCard.setCard(testCard5x);
+		previewCard.setShopping(Component.translatable("bingoreloadedcompanion.plan.line"),
+				List.of(new BingoCardHudElement.ShoppingRow(Items.IRON_INGOT, 3), new BingoCardHudElement.ShoppingRow(Items.OAK_LOG, 2)));
 	}
 
 	@Override
