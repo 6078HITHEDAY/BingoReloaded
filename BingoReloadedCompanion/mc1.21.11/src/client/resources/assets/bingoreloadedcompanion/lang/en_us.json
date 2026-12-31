@@ -1,5 +1,16 @@
 {
   "bingoreloadedcompanion.crafting_hint": "[Bingo] Ready to craft: %s",
   "key.bingoreloadedcompanion.toggle_card_visibility": "Toggle Card Visibility",
-  "key.category.bingoreloadedcompanion.main": "Bingo Reloaded"
+  "key.category.bingoreloadedcompanion.main": "Bingo Reloaded",
+  "key.bingoreloadedcompanion.plan": "Open gathering list",
+  "bingoreloadedcompanion.plan.title": "Gathering list",
+  "bingoreloadedcompanion.plan.selection": "Selected · Missing",
+  "bingoreloadedcompanion.plan.line": "Best line · Missing",
+  "bingoreloadedcompanion.plan.all": "All items · Missing",
+  "bingoreloadedcompanion.plan.owned": "In inventory",
+  "bingoreloadedcompanion.plan.ready": "Ready to craft",
+  "bingoreloadedcompanion.plan.missing": "Estimated missing",
+  "bingoreloadedcompanion.plan.waiting": "Waiting for card and inventory…",
+  "bingoreloadedcompanion.plan.empty": "No missing materials",
+  "bingoreloadedcompanion.plan.help": "Click to toggle · Scroll list · Esc to close"
 }

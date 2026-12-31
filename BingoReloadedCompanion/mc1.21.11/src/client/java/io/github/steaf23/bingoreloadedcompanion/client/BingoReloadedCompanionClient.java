@@ -67,6 +67,7 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 				ScreenEvents.afterRender(screen).register((renderedScreen, drawContext, mouseX, mouseY, tickDelta) -> {
 
 					cardElement.renderFromScreen(drawContext, tickDelta);
+					cardElement.tooltip(drawContext, mouseX, mouseY);
 				});
 				ScreenEvents.remove(screen).register((renderedScreen) -> {
 					cardElement.setRenderingInScreen(false);
@@ -107,6 +108,8 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 				});
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("bingoreloadedcompanion", "main"));
+		KeyMapping openPlan = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+				"key.bingoreloadedcompanion.plan", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, category));
 		KeyMapping toggleCardVisibility = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 				"key.bingoreloadedcompanion.toggle_card_visibility",
 				InputConstants.Type.KEYSYM,
@@ -142,6 +145,10 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 //		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (openPlan.consumeClick() && hints.card() != null && client.screen == null
+					&& client.player != null && !client.player.isSpectator()) {
+				client.setScreen(new PlanningScreen(hints));
+			}
 			if (toggleCardVisibility.consumeClick()) {
 				cardElement.setVisible(cardElement.isHidden());
 			}

@@ -22,6 +22,8 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2fStack;
 
 import java.util.Map;
+import java.util.List;
+import net.minecraft.network.chat.Component;
 
 public class BingoCardHudElement implements HudElement {
 
@@ -33,6 +35,27 @@ public class BingoCardHudElement implements HudElement {
 		Craftability(int color) {
 			this.color = color;
 		}
+	}
+
+	private List<Integer> recommended = List.of();
+	private Map<Integer, List<Component>> details = Map.of();
+
+	public void setPlan(List<Integer> recommended, Map<Integer, List<Component>> details) {
+		this.recommended = recommended;
+		this.details = details;
+	}
+
+	public void tooltip(GuiGraphics context, int mouseX, int mouseY) {
+		var placement = hudConfig.getHudPlacement(TASKS_ELEMENT);
+		if (card == null || isHidden() || !placement.visible() || details.isEmpty()) return;
+		var rect = hudConfig.getUsedRectOfElement(TASKS_ELEMENT);
+		int scale = Minecraft.getInstance().getWindow().getGuiScale();
+		int offset = card.size() == 3 ? 22 : 0;
+		int x = (int) Math.floor((mouseX - rect.x()) * scale / placement.scaleX()) - offset;
+		int y = (int) Math.floor((mouseY - rect.y()) * scale / placement.scaleY()) - offset;
+		if (x < 0 || y < 0 || x >= 22 * card.size() || y >= 22 * card.size()) return;
+		var lines = details.get(y / 22 * card.size() + x / 22);
+		if (lines != null) context.setComponentTooltipForNextFrame(Minecraft.getInstance().font, lines, mouseX, mouseY);
 	}
 
 	private Map<Task, Craftability> highlights = Map.of();
@@ -173,6 +196,12 @@ public class BingoCardHudElement implements HudElement {
 					holder = hotswapTaskHolders.get(taskIdx);
 				}
 				renderTask(context, task, xStart, yStart, holder, tickDelta, placement.transparency());
+				if (recommended.contains(taskIdx)) {
+					context.fill(xStart + 1, yStart + 1, xStart + 20, yStart + 20,
+							ScreenHelper.addAlphaToColor(0xFFD457, (int) (64 * placement.transparency())));
+					context.fill(xStart + 7, yStart + 1, xStart + 14, yStart + 3,
+							ScreenHelper.addAlphaToColor(0xFFDF60, (int) (255 * placement.transparency())));
+				}
 				taskIdx++;
 			}
 		}

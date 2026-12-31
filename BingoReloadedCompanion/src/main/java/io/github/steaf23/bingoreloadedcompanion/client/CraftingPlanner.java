@@ -32,15 +32,42 @@ final class CraftingPlanner<T> {
 		return search.take(List.of(target), required) ? search.crafts : Integer.MAX_VALUE;
 	}
 
-	private final class Search {
-		private final Set<T> path = new HashSet<>();
-		private Map<T, Integer> stock;
-		private int crafts;
-		// Bound work on the server thread even with cyclic or heavily branching data packs.
-		private int remaining = 4096;
+	record Target<T>(T item, int amount) {}
+	record Plan<T>(Map<T, Integer> missing, int crafts) {
+		long cost() {
+			return missing.values().stream().mapToLong(Integer::longValue).sum();
+		}
+	}
 
-		Search(Map<T, Integer> inventory) {
+	// Reserve finished targets first. All selected cells share stock and batch leftovers.
+	Plan<T> estimate(Map<T, Integer> inventory, List<Target<T>> targets) {
+		var state = new Ledger(inventory);
+		var pending = new ArrayList<Target<T>>();
+		for (var target : targets) {
+			int left = state.reserve(List.of(target.item()), target.amount());
+			if (left > 0) pending.add(new Target<>(target.item(), left));
+		}
+		for (var target : pending) {
+			state = new Estimate().supply(state, List.of(target.item()), target.amount());
+		}
+		return new Plan<>(Map.copyOf(state.missing), state.crafts);
+	}
+
+	private class Ledger {
+		Map<T, Integer> stock;
+		Map<T, Integer> missing = new HashMap<>();
+		int crafts;
+		long cost;
+
+		Ledger(Map<T, Integer> inventory) {
 			stock = new HashMap<>(inventory);
+		}
+
+		Ledger(Ledger before) {
+			this(before.stock);
+			missing.putAll(before.missing);
+			crafts = before.crafts;
+			cost = before.cost;
 		}
 
 		int reserve(List<T> choices, int count) {
@@ -53,6 +80,75 @@ final class CraftingPlanner<T> {
 				if (count == 0) break;
 			}
 			return count;
+		}
+
+	}
+
+	// Try alternatives on isolated ledgers. A missing item is a shopping suggestion,
+	// never evidence for the existing green/amber craftability indicators.
+	private final class Estimate {
+		private final Set<T> path = new HashSet<>();
+		private int budget = 512;
+
+		Ledger supply(Ledger state, List<T> choices, int count) {
+			count = state.reserve(choices, count);
+			while (count > 0) {
+				Ledger best = null;
+				int produced = 0;
+				outer: for (T item : choices) {
+					if (path.size() >= 8 || budget <= 0) break;
+					if (!path.add(item)) continue;
+					for (var recipe : recipes.getOrDefault(item, List.of())) {
+						if (--budget < 0) break;
+						var trial = new Ledger(state);
+						var needed = new ArrayList<List<T>>();
+						for (var slot : recipe.slots()) {
+							if (trial.reserve(slot, 1) > 0) needed.add(slot);
+						}
+						// Avoid chasing reversible storage recipes (ingot -> block -> ingot).
+						if (needed.stream().anyMatch(slot -> slot.stream().allMatch(path::contains))) continue;
+						for (var slot : needed) trial = supply(trial, slot, 1);
+						if (trial.cost > state.cost && needed.size() == recipe.slots().size() && reversible(item, recipe)) continue;
+						trial.crafts++;
+						if (best == null || trial.cost < best.cost ||
+								(trial.cost == best.cost && trial.crafts < best.crafts)) {
+							best = trial;
+							produced = recipe.output();
+							if (produced > count) trial.stock.merge(item, produced - count, Integer::sum);
+						}
+					}
+					path.remove(item);
+					if (best != null && best.cost == state.cost) break outer;
+				}
+				if (best == null) {
+					state.missing.merge(choices.getFirst(), count, Integer::sum);
+					state.cost += count;
+					break;
+				}
+				state = best;
+				count -= produced;
+			}
+			return state;
+		}
+
+		private boolean reversible(T item, Recipe<T> recipe) {
+			// Expand storage blocks into ingots, but avoid recommending a pile of
+			// nuggets when the ingot also has a block unpacking recipe.
+			if (recipe.slots().size() > 1 && recipes.get(item).stream().noneMatch(r -> r.output() > 1)) return false;
+			if (recipe.slots().getFirst().size() != 1 || recipe.slots().stream().distinct().count() != 1) return false;
+			var source = recipe.slots().getFirst().getFirst();
+			return recipes.getOrDefault(source, List.of()).stream().anyMatch(reverse ->
+					reverse.slots().stream().allMatch(slot -> slot.contains(item)));
+		}
+	}
+
+	private final class Search extends Ledger {
+		private final Set<T> path = new HashSet<>();
+		// Bound work on the server thread even with cyclic or heavily branching data packs.
+		private int remaining = 4096;
+
+		Search(Map<T, Integer> inventory) {
+			super(inventory);
 		}
 
 		boolean take(List<T> choices, int count) {

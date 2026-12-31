@@ -1,3 +1,14 @@
 {
-  "bingoreloadedcompanion.crafting_hint": "[Bingo] 材料已齐，可合成 %s"
+  "bingoreloadedcompanion.crafting_hint": "[Bingo] 材料已齐，可合成 %s",
+  "key.bingoreloadedcompanion.plan": "打开采集清单",
+  "bingoreloadedcompanion.plan.title": "采集清单",
+  "bingoreloadedcompanion.plan.selection": "自选目标 · 还缺",
+  "bingoreloadedcompanion.plan.line": "推荐连线 · 还缺",
+  "bingoreloadedcompanion.plan.all": "全部物品 · 还缺",
+  "bingoreloadedcompanion.plan.owned": "背包中已有",
+  "bingoreloadedcompanion.plan.ready": "材料已齐",
+  "bingoreloadedcompanion.plan.missing": "预计还缺",
+  "bingoreloadedcompanion.plan.waiting": "等待任务卡和背包数据…",
+  "bingoreloadedcompanion.plan.empty": "暂无缺少的材料",
+  "bingoreloadedcompanion.plan.help": "点击物品选择或取消 · 滚轮翻页 · Esc 关闭"
 }

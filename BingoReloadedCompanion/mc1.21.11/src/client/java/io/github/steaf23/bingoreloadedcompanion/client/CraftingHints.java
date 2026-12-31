@@ -8,6 +8,7 @@ import io.github.steaf23.bingoreloadedcompanion.card.BingoCard;
 import io.github.steaf23.bingoreloadedcompanion.card.Task;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.BingoCardHudElement;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.BingoCardHudElement.Craftability;
+import io.github.steaf23.bingoreloadedcompanion.card.BingoGamemode;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -36,6 +37,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.IntStream;
 import java.util.concurrent.CompletableFuture;
 
 final class CraftingHints {
@@ -53,17 +56,111 @@ final class CraftingHints {
 	private @Nullable Map<Item, Integer> lastCounts;
 	private int ticks;
 
+	private final Set<Integer> selected = new TreeSet<>();
+	private List<Integer> recommended = List.of();
+	private Map<Integer, List<Component>> details = Map.of();
+	private List<Map.Entry<Item, Integer>> shopping = List.of();
+
+	BingoCard card() { return card; }
+	boolean ready() { return lastCounts != null; }
+	boolean selected(int index) { return selected.contains(index); }
+	boolean recommended(int index) { return recommended.contains(index); }
+	List<Component> details(int index) { return details.getOrDefault(index, List.of()); }
+	List<Map.Entry<Item, Integer>> shopping() { return shopping; }
+
+	static Component label(String key) {
+		return Component.translatable("bingoreloadedcompanion.plan." + key);
+	}
+
+	Component scope() {
+		return label(!selected.isEmpty() ? "selection" : recommended.isEmpty() ? "all" : "line");
+	}
+
+	boolean eligible(int index) {
+		Task task = card.tasks().get(index);
+		return !task.completion().completed() && ITEM_TASK.equals(task.taskType())
+				&& task.itemType() != null && task.itemType() != Items.AIR;
+	}
+
+	void toggle(int index) {
+		if (!ready() || !eligible(index)) return;
+		if (!selected.add(index)) selected.remove(index);
+		updateShopping();
+	}
+
+	private CraftingPlanner.Plan<Item> plan(List<Integer> indices) {
+		var targets = indices.stream().filter(this::eligible).map(card.tasks()::get)
+				.map(task -> new CraftingPlanner.Target<>(task.itemType(), task.requiredAmount())).toList();
+		return planner.estimate(lastCounts, targets);
+	}
+
+	private long score(List<Integer> line) {
+		int remaining = 0, unknown = 0;
+		for (int index : line) {
+			if (card.tasks().get(index).completion().completed()) continue;
+			if (eligible(index)) remaining++;
+			else unknown++;
+		}
+		return LinePlanner.effort(remaining, unknown, plan(line));
+	}
+
+	private void updateShopping() {
+		List<Integer> scope = !selected.isEmpty() ? List.copyOf(selected) : recommended;
+		if (scope.isEmpty()) scope = IntStream.range(0, card.tasks().size()).boxed().toList();
+		shopping = sorted(plan(scope));
+	}
+
+	private static List<Map.Entry<Item, Integer>> sorted(CraftingPlanner.Plan<Item> plan) {
+		return plan.missing().entrySet().stream().sorted(Map.Entry.<Item, Integer>comparingByValue()
+				.reversed().thenComparing(e -> e.getKey().getDescriptionId())).toList();
+	}
+
+	private void updatePlans(Map<Task, Craftability> highlights) {
+		recommended = card.mode() == BingoGamemode.REGULAR && card.size() * card.size() == card.tasks().size()
+				? LinePlanner.best(card.size(), this::score) : List.of();
+		updateShopping();
+		details = new HashMap<>();
+		for (int i = 0; i < card.tasks().size(); i++) {
+			if (!eligible(i)) continue;
+			var task = card.tasks().get(i);
+			var lines = new ArrayList<Component>();
+			var stack = new ItemStack(task.itemType());
+			lines.add(stack.getHoverName().copy().append(" ×" + task.requiredAmount()));
+			if (lastCounts.getOrDefault(task.itemType(), 0) >= task.requiredAmount()) {
+				lines.add(label("owned").copy().withStyle(ChatFormatting.GREEN));
+			} else if (highlights.containsKey(task)) {
+				lines.add(label("ready").copy().withStyle(ChatFormatting.GREEN));
+			} else {
+				var missing = sorted(plan(List.of(i)));
+				lines.add(label(missing.isEmpty() ? "ready" : "missing").copy().withStyle(ChatFormatting.GOLD));
+				for (var entry : missing) {
+					lines.add(new ItemStack(entry.getKey()).getHoverName().copy().append(" ×" + entry.getValue()));
+				}
+			}
+			details.put(i, lines);
+		}
+		hud.setPlan(recommended, details);
+	}
+
 	CraftingHints(BingoCardHudElement hud) {
 		this.hud = hud;
 	}
 
 	void setCard(@Nullable BingoCard card) {
+		if (card != null && card.equals(this.card)) return;
+		var old = this.card;
 		this.card = card;
+		if (card == null || old == null || old.size() != card.size() || old.mode() != card.mode()) {
+			selected.clear();
+		} else {
+			selected.removeIf(i -> i >= card.tasks().size() || !old.tasks().get(i).equals(card.tasks().get(i)));
+		}
+		hud.setPlan(List.of(), Map.of());
+		hud.setHighlights(Map.of());
 		lastCounts = null;
 		ticks = 0;
 		if (card == null) {
 			previous.clear();
-			hud.setHighlights(Map.of());
 		}
 	}
 
@@ -95,7 +192,9 @@ final class CraftingHints {
 			if (!pending.isEmpty()) return;
 		}
 		if (client.player.isSpectator()) {
-			if (lastCounts != null) hud.setHighlights(Map.of());
+			if (lastCounts == null) return;
+			hud.setHighlights(Map.of());
+			hud.setPlan(List.of(), Map.of());
 			lastCounts = null;
 			return;
 		}
@@ -130,6 +229,7 @@ final class CraftingHints {
 			}
 		}
 		hud.setHighlights(highlights);
+		updatePlans(highlights);
 		previous.clear();
 		previous.addAll(ready);
 		if (hints.isEmpty()) return;
