@@ -21,7 +21,25 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2fStack;
 
+import java.util.Map;
+
 public class BingoCardHudElement implements HudElement {
+
+	public enum Craftability {
+		DIRECT(0x46F578), RECURSIVE(0xFFB52E);
+
+		private final int color;
+
+		Craftability(int color) {
+			this.color = color;
+		}
+	}
+
+	private Map<Task, Craftability> highlights = Map.of();
+
+	public void setHighlights(Map<Task, Craftability> highlights) {
+		this.highlights = Map.copyOf(highlights);
+	}
 
 	private static final Identifier GAMEMODE_LOGOS = Identifier.parse("bingoreloadedcompanion:textures/gui/gamemode_logos.png");
 	private static final Identifier TASK_BACKGROUND = Identifier.parse("bingoreloadedcompanion:textures/gui/sprites/task_background.png");
@@ -220,6 +238,16 @@ public class BingoCardHudElement implements HudElement {
 			};
 
 			drawContext.blit(RenderPipelines.GUI_TEXTURED, backgroundTexture, borderX, borderY, 0, 0, 21, 21, 21, 21, ScreenHelper.addAlphaToColor(0xFFFFFF, (int)(255 * transparency)));
+		}
+
+		// Outline the frame, keeping the item, quantity and hotswap timer visible.
+		if (!preview && !completion.completed()) {
+			var highlight = highlights.get(task);
+			if (highlight != null) {
+				int color = ScreenHelper.addAlphaToColor(highlight.color, (int) (255 * transparency));
+				drawContext.outline(borderX - 1, borderY - 1, 23, 23, color);
+				drawContext.outline(borderX, borderY, 21, 21, color);
+			}
 		}
 
 		// Completion overlay
