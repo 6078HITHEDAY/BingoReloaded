@@ -112,7 +112,7 @@ publishing {
 }
 
 remapJar {
-    archiveFileName = "bingoreloadedcompanion-1.4-mc1.21.11-crafting.jar"
+    archiveFileName = "${project.archives_base_name}-${project.mod_version}-mc${project.minecraft_version}.jar"
 }
 
 // Both client versions use the same inventory-only planner and tests.
