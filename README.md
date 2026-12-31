@@ -54,7 +54,7 @@ BingoReloaded Companion 是由 [6078HITHEDAY](https://github.com/6078HITHEDAY) �
 ## 安装
 
 1. 使用 Minecraft Java 版 **1.21.11**、Java 21、Fabric Loader 0.18.4 或更高版本，并安装适配 1.21.11 的 Fabric API。
-2. 把 `bingoreloadedcompanion-1.4-mc1.21.11-crafting.jar` 放进当前游戏实例的 `mods` 文件夹。已有 Companion 时请替换旧版，只保留一个版本。
+2. 把 `bingoreloadedcompanion-1.5-mc1.21.11.jar` 放进当前游戏实例的 `mods` 文件夹。已有 Companion 时请替换旧版，只保留一个版本。
 3. 加入支持 Companion 1.4 任务卡同步的 BingoReloaded 服务器，开始对局后查看屏幕上的任务卡。合成提示在本地运行，服务器和其他玩家无需安装此模组。
 
 如果服务器未启用任务卡同步，客户端就无法获取任务目标，也不会显示合成提示。
@@ -64,6 +64,10 @@ BingoReloaded Companion 是由 [6078HITHEDAY](https://github.com/6078HITHEDAY) �
 - 读取本地原版背包和工作台的有序、无序配方。服务器自定义配方可能与提示不同。
 - 支持多步合成和剩余材料复用。为控制计算开销，最多向下查找 8 层，复杂配方可能漏报。
 - 支持原版熔炉配方及对应的高炉、烟熏炉耗时。排除装备回收，不计算营火、切石、锻造和特殊合成配方。
+
+## 自动构建与测试
+
+[GitHub Actions](https://github.com/6078HITHEDAY/BingoReloaded/actions/workflows/companion-1.21.11.yml) 在 PR 和 main 推送时运行共享及客户端测试，校验并上传客户端 JAR 和测试报告，也支持手动运行。
 
 ## 从源码构建
 

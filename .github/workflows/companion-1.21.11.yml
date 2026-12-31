@@ -1,0 +1,63 @@
+name: Companion 1.21.11
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  companion:
+    name: Fabric 1.21.11 build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: BingoReloadedCompanion/mc1.21.11
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          gradle-version: '9.6.0'
+      - name: Run shared and client tests, then remap for Java 21
+        run: gradle --no-daemon --stacktrace test remapJar
+      - name: Verify test discovery and release JAR
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, zipfile, xml.etree.ElementTree as ET
+          root = pathlib.Path("build")
+          suites = [ET.parse(p).getroot() for p in root.glob("test-results/test/TEST-*.xml")]
+          names = {s.attrib["name"].split(".")[-1] for s in suites}
+          required = {"PlanningTest", "CraftingPlannerTest", "IngredientMatcherTest",
+                      "CookingPlanTest", "FeatureTest", "BingoCardTest"}
+          if required - names:
+              raise SystemExit(f"Missing test suites: {required - names}")
+          print("Tests:", sum(int(s.attrib["tests"]) for s in suites))
+          version = next(line.split("=")[1].strip() for line in pathlib.Path("gradle.properties")
+                         .read_text().splitlines() if line.strip().startswith("mod_version"))
+          with zipfile.ZipFile(root / f"libs/bingoreloadedcompanion-{version}-mc1.21.11.jar") as jar:
+              meta = json.loads(jar.read("fabric.mod.json"))
+              assert meta["version"] == version and meta["depends"]["minecraft"] == "1.21.11"
+              assert jar.testzip() is None
+          PY
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: companion-test-reports
+          path: BingoReloadedCompanion/mc1.21.11/build/reports/tests/test/
+      - name: Upload client
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: companion-1.21.11
+          path: BingoReloadedCompanion/mc1.21.11/build/libs/*-mc1.21.11.jar
+          if-no-files-found: error
