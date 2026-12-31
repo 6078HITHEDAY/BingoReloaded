@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import io.github.steaf23.bingoreloadedcompanion.card.BingoCard;
 import io.github.steaf23.bingoreloadedcompanion.card.HotswapTaskHolder;
 import io.github.steaf23.bingoreloadedcompanion.card.Task;
+import io.github.steaf23.bingoreloadedcompanion.client.BingoReloadedCompanionClient;
 import io.github.steaf23.bingoreloadedcompanion.client.ExtraMath;
 import io.github.steaf23.bingoreloadedcompanion.client.TextColorGradient;
 import io.github.steaf23.bingoreloadedcompanion.client.util.ScreenHelper;
@@ -14,21 +15,25 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2fStack;
 
-import java.util.Map;
 import java.util.List;
-import net.minecraft.network.chat.Component;
+import java.util.Map;
+import java.util.function.IntFunction;
 
 public class BingoCardHudElement implements HudElement {
 
 	public enum Craftability {
-		DIRECT(0x46F578), RECURSIVE(0xFFB52E);
+		DIRECT(0x46F578), RECURSIVE(0xFFB52E), SMELT(0x53DFFF);
 
 		private final int color;
 
@@ -37,25 +42,119 @@ public class BingoCardHudElement implements HudElement {
 		}
 	}
 
-	private List<Integer> recommended = List.of();
-	private Map<Integer, List<Component>> details = Map.of();
+	private Component shoppingTitle = Component.empty();
+	private List<ItemStack> icons = List.of();
+	private List<ShoppingRow> shopping = List.of();
 
-	public void setPlan(List<Integer> recommended, Map<Integer, List<Component>> details) {
+	public record ShoppingRow(ItemStack icon, Component name, String count) {
+		public ShoppingRow(Item item, int count) {
+			this(new ItemStack(item), count);
+		}
+
+		private ShoppingRow(ItemStack icon, int count) {
+			this(icon, icon.getHoverName(), "×" + count);
+		}
+	}
+
+	public ItemStack taskIcon(int index) {
+		return icons.get(index);
+	}
+
+	public void setShopping(Component title, List<ShoppingRow> items) {
+		shoppingTitle = title;
+		shopping = items;
+	}
+
+	public void clearPlan() {
+		setPlan(List.of(), null);
+		shopping = List.of();
+	}
+
+	private void renderShopping(GuiGraphics g) {
+		if (shopping.isEmpty() || renderingInScreen) return;
+		var id = BingoReloadedCompanionClient.SHOPPING;
+		var placement = hudConfig.getHudPlacement(id);
+		if (!placement.visible() || placement.transparency() <= 0) return;
+		var rect = hudConfig.getUsedRectOfElement(id);
+		var window = Minecraft.getInstance().getWindow();
+		var font = Minecraft.getInstance().font;
+		int rows = Math.min(4, shopping.size());
+		int alpha = (int) (255 * placement.transparency());
+		int white = ScreenHelper.addAlphaToColor(0xFFFFFF, alpha);
+		int gold = ScreenHelper.addAlphaToColor(0xFFD766, alpha);
+		var pose = g.pose();
+		pose.pushMatrix();
+		try {
+			pose.translate(Math.max(0, Math.min(rect.x(), window.getGuiScaledWidth() - rect.width())),
+					Math.max(0, Math.min(rect.y(), window.getGuiScaledHeight() - rect.height())));
+			pose.scale(placement.scaleX() / window.getGuiScale(), placement.scaleY() / window.getGuiScale());
+			g.fill(0, 0, 130, 16 + rows * 18, ScreenHelper.addAlphaToColor(0x101722, alpha * 3 / 4));
+			g.drawString(font, shoppingTitle, 5, 4, gold);
+			if (shopping.size() > rows) {
+				String extra = "+" + (shopping.size() - rows);
+				g.drawString(font, extra, 125 - font.width(extra), 4, white);
+			}
+			for (int i = 0; i < rows; i++) {
+				var entry = shopping.get(i);
+				var stack = entry.icon();
+				String count = entry.count();
+				int y = 15 + i * 18;
+				int countX = 125 - font.width(count);
+				g.renderItem(stack, 4, y);
+				g.drawString(font, font.plainSubstrByWidth(entry.name().getString(), countX - 26), 23, y + 4, white);
+				g.drawString(font, count, countX, y + 4, gold);
+			}
+		} finally {
+			pose.popMatrix();
+		}
+	}
+
+	private List<Integer> recommended = List.of();
+	private @Nullable IntFunction<List<Component>> details;
+
+	public void setPlan(List<Integer> recommended, @Nullable IntFunction<List<Component>> details) {
 		this.recommended = recommended;
 		this.details = details;
+		lastTooltip = List.of();
+		wrappedTooltip = List.of();
 	}
 
 	public void tooltip(GuiGraphics context, int mouseX, int mouseY) {
 		var placement = hudConfig.getHudPlacement(TASKS_ELEMENT);
-		if (card == null || isHidden() || !placement.visible() || details.isEmpty()) return;
+		if (card == null || isHidden() || !placement.visible() || details == null) return;
 		var rect = hudConfig.getUsedRectOfElement(TASKS_ELEMENT);
 		int scale = Minecraft.getInstance().getWindow().getGuiScale();
 		int offset = card.size() == 3 ? 22 : 0;
 		int x = (int) Math.floor((mouseX - rect.x()) * scale / placement.scaleX()) - offset;
 		int y = (int) Math.floor((mouseY - rect.y()) * scale / placement.scaleY()) - offset;
 		if (x < 0 || y < 0 || x >= 22 * card.size() || y >= 22 * card.size()) return;
-		var lines = details.get(y / 22 * card.size() + x / 22);
-		if (lines != null) context.setComponentTooltipForNextFrame(Minecraft.getInstance().font, lines, mouseX, mouseY);
+		var lines = details.apply(y / 22 * card.size() + x / 22);
+		if (!lines.isEmpty()) renderDetails(context, lines, mouseX, mouseY);
+	}
+
+	private List<Component> lastTooltip = List.of();
+	private List<FormattedCharSequence> wrappedTooltip = List.of();
+	private Language tooltipLanguage;
+	private int tooltipWidth, tooltipLimit;
+
+	public void renderDetails(GuiGraphics context, List<Component> details, int x, int y) {
+		var client = Minecraft.getInstance();
+		int width = Math.min(320, client.getWindow().getGuiScaledWidth() - 40);
+		int limit = Math.max(2, (client.getWindow().getGuiScaledHeight() - 32) / 10);
+		if (lastTooltip != details || tooltipWidth != width || tooltipLimit != limit || tooltipLanguage != Language.getInstance()) {
+			var wrapped = details.stream().flatMap(line -> client.font.split(line, width).stream()).limit(limit + 1)
+					.collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+			if (wrapped.size() > limit) {
+				wrapped.removeLast();
+				wrapped.set(limit - 1, Component.translatable("bingoreloadedcompanion.plan.truncated").getVisualOrderText());
+			}
+			lastTooltip = details;
+			tooltipWidth = width;
+			tooltipLimit = limit;
+			tooltipLanguage = Language.getInstance();
+			wrappedTooltip = wrapped;
+		}
+		context.setTooltipForNextFrame(client.font, wrappedTooltip, x, y);
 	}
 
 	private Map<Task, Craftability> highlights = Map.of();
@@ -101,7 +200,12 @@ public class BingoCardHudElement implements HudElement {
 	}
 
 	public void setCard(@Nullable BingoCard card) {
+		if (card != null && !card.hasValidGrid()) card = null;
+		if (card != null && card.equals(this.card)) return;
 		this.card = card;
+		icons = card == null ? List.of() : card.tasks().stream()
+				.map(task -> task.itemType() == null ? ItemStack.EMPTY : new ItemStack(task.itemType(), task.requiredAmount()))
+				.toList();
 		if (card == null) {
 			hotswapTaskHolders = null;
 		}
@@ -146,6 +250,7 @@ public class BingoCardHudElement implements HudElement {
 			return;
 		}
 
+		renderShopping(drawContext);
 		HudPlacement tasksPlacement = hudConfig.getHudPlacement(TASKS_ELEMENT);
 		if (tasksPlacement.visible()) {
 			renderTasks(drawContext, tickDelta);
@@ -167,45 +272,44 @@ public class BingoCardHudElement implements HudElement {
 
 		Matrix3x2fStack matrices = context.pose();
 		matrices.pushMatrix();
-		matrices.translate(tasksRect.x(), tasksRect.y());
-		matrices.scale(scaleFactorX, scaleFactorY);
-		matrices.translate(-tasksRect.x(), -tasksRect.y());
+		try {
+			matrices.translate(tasksRect.x(), tasksRect.y());
+			matrices.scale(scaleFactorX, scaleFactorY);
+			matrices.translate(-tasksRect.x(), -tasksRect.y());
 
-		if (card.tasks().isEmpty()) {
-			return;
-		}
+			int spacing = 6;
+			int startOffsetX = tasksRect.x();
+			int startOffsetY = tasksRect.y();
 
-		int spacing = 6;
-		int startOffsetX = tasksRect.x();
-		int startOffsetY = tasksRect.y();
+			int taskIdx = 0;
+			for (int y = 0; y < card.size(); y++) {
+				for (int x = 0; x < card.size(); x++) {
+					int xStart = startOffsetX + spacing * x + x * ITEM_SIZE;
+					int yStart = startOffsetY + spacing * y + y * ITEM_SIZE;
 
-		int taskIdx = 0;
-		for (int y = 0; y < card.size(); y++) {
-			for (int x = 0; x < card.size(); x++) {
-				int xStart = startOffsetX + spacing * x + x * ITEM_SIZE;
-				int yStart = startOffsetY + spacing * y + y * ITEM_SIZE;
+					if (card.size() == 3) {
+						xStart += spacing + ITEM_SIZE;
+						yStart += spacing + ITEM_SIZE;
+					}
 
-				if (card.size() == 3) {
-					xStart += spacing + ITEM_SIZE;
-					yStart += spacing + ITEM_SIZE;
+					Task task = card.tasks().get(taskIdx);
+					HotswapTaskHolder holder = null;
+					if (hotswapTaskHolders != null && taskIdx < hotswapTaskHolders.size()) {
+						holder = hotswapTaskHolders.get(taskIdx);
+					}
+					renderTask(context, task, taskIcon(taskIdx), xStart, yStart, holder, tickDelta, placement.transparency());
+					if (recommended.contains(taskIdx)) {
+						context.fill(xStart + 1, yStart + 1, xStart + 20, yStart + 20,
+								ScreenHelper.addAlphaToColor(0xFFD457, (int) (64 * placement.transparency())));
+						context.fill(xStart + 7, yStart + 1, xStart + 14, yStart + 3,
+								ScreenHelper.addAlphaToColor(0xFFDF60, (int) (255 * placement.transparency())));
+					}
+					taskIdx++;
 				}
-
-				Task task = card.tasks().get(taskIdx);
-				HotswapTaskHolder holder = null;
-				if (hotswapTaskHolders != null && taskIdx < hotswapTaskHolders.size()) {
-					holder = hotswapTaskHolders.get(taskIdx);
-				}
-				renderTask(context, task, xStart, yStart, holder, tickDelta, placement.transparency());
-				if (recommended.contains(taskIdx)) {
-					context.fill(xStart + 1, yStart + 1, xStart + 20, yStart + 20,
-							ScreenHelper.addAlphaToColor(0xFFD457, (int) (64 * placement.transparency())));
-					context.fill(xStart + 7, yStart + 1, xStart + 14, yStart + 3,
-							ScreenHelper.addAlphaToColor(0xFFDF60, (int) (255 * placement.transparency())));
-				}
-				taskIdx++;
 			}
+		} finally {
+			matrices.popMatrix();
 		}
-		matrices.popMatrix();
 	}
 
 	private void renderBanner(GuiGraphics context, float tickDelta) {
@@ -218,23 +322,25 @@ public class BingoCardHudElement implements HudElement {
 
 		Matrix3x2fStack matrices = context.pose();
 		matrices.pushMatrix();
-		matrices.translate(gamemodeRect.x(), gamemodeRect.y());
-		matrices.scale(scaleFactorX, scaleFactorY);
-		matrices.translate(-gamemodeRect.x(), -gamemodeRect.y());
+		try {
+			matrices.translate(gamemodeRect.x(), gamemodeRect.y());
+			matrices.scale(scaleFactorX, scaleFactorY);
+			matrices.translate(-gamemodeRect.x(), -gamemodeRect.y());
 
-		int textureIndex = card.mode().getIndex();
-		int gamemodeBannerSizeX = 128;
-		int gamemodeBannerSizeY = 32;
-		int gamemodeStartX = gamemodeRect.x();
-		int gamemodeStartY = gamemodeRect.y();
-		context.blit(RenderPipelines.GUI_TEXTURED, GAMEMODE_LOGOS, gamemodeStartX, gamemodeStartY,
-				0, textureIndex * gamemodeBannerSizeY, gamemodeBannerSizeX, gamemodeBannerSizeY,
-				gamemodeBannerSizeX, gamemodeBannerSizeY, 128, 160, ScreenHelper.addAlphaToColor(0xFFFFFF, (int)(255 * placement.transparency())));
-
-		matrices.popMatrix();
+			int textureIndex = card.mode().getIndex();
+			int gamemodeBannerSizeX = 128;
+			int gamemodeBannerSizeY = 32;
+			int gamemodeStartX = gamemodeRect.x();
+			int gamemodeStartY = gamemodeRect.y();
+			context.blit(RenderPipelines.GUI_TEXTURED, GAMEMODE_LOGOS, gamemodeStartX, gamemodeStartY,
+					0, textureIndex * gamemodeBannerSizeY, gamemodeBannerSizeX, gamemodeBannerSizeY,
+					gamemodeBannerSizeX, gamemodeBannerSizeY, 128, 160, ScreenHelper.addAlphaToColor(0xFFFFFF, (int)(255 * placement.transparency())));
+		} finally {
+			matrices.popMatrix();
+		}
 	}
 
-	protected void renderTask(GuiGraphics drawContext, @NotNull Task task, int x, int y, @Nullable HotswapTaskHolder hotswapContext, float delta, double transparency) {
+	private void renderTask(GuiGraphics drawContext, @NotNull Task task, ItemStack stack, int x, int y, @Nullable HotswapTaskHolder hotswapContext, float delta, double transparency) {
 
 		boolean hotswapRecovering = hotswapContext != null && hotswapContext.recovering();
 		boolean hotswapExpires = hotswapContext != null && hotswapContext.expires();
@@ -244,6 +350,7 @@ public class BingoCardHudElement implements HudElement {
 		int taskX = x + 2;
 		int taskY = y + 2;
 
+		String taskType = task.taskType().toString();
 		// Task background
 		Task.TaskCompletion completion = task.completion();
 		if (hotswapRecovering) {
@@ -256,7 +363,6 @@ public class BingoCardHudElement implements HudElement {
 			int color = ScreenHelper.addAlphaToColor(HOTSWAP_EXPIRATION_GRADIENT.sample(1 - predictedTime / hotswapContext.totalTimeSeconds()).getValue(), 200);
 			renderHotswapBackground(drawContext, (int) hotswapContext.totalTimeSeconds(), predictedTime, borderX, borderY, color, true);
 		} else {
-			String taskType = task.taskType().toString();
 			Identifier backgroundTexture = switch (taskType) {
 				case "bingoreloaded:advancement" -> TASK_BACKGROUND_ADVANCEMENT;
 				case "bingoreloaded:statistic" -> TASK_BACKGROUND_STATISTIC;
@@ -282,11 +388,9 @@ public class BingoCardHudElement implements HudElement {
 		}
 
 		// Actual item representation of the task
-		ItemStack stack = new ItemStack(task.itemType(), task.requiredAmount());
 		drawContext.renderItem(stack, taskX, taskY);
 
 		// Draw statistic/ advancement overlay sprite last
-		String taskType = task.taskType().toString();
 		switch (taskType) {
 			case "bingoreloaded:advancement" -> {
 				drawContext.blit(RenderPipelines.GUI_TEXTURED, TASK_ADVANCEMENT_ICON, borderX, borderY, 0, 0, 21, 24, 21, 24);
