@@ -71,6 +71,8 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(new HudTimer());
 
 		BingoCardHudElement cardElement = new BingoCardHudElement(HUD_CONFIG, false);
+		CraftingHints hints = new CraftingHints(cardElement);
+		ClientTickEvents.END_CLIENT_TICK.register(hints::tick);
 
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, "card_display"), cardElement);
 
@@ -108,6 +110,7 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 
 		ClientPlayConnectionEvents.DISCONNECT.register(((handler, client) -> {
 			cardElement.setCard(null);
+			hints.disconnect();
 		}));
 
 		ClientPlayNetworking.registerGlobalReceiver(ServerAckPayload.ID,
@@ -117,6 +120,7 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(ServerUpdateCardPayload.ID,
 				(payload, _) -> {
 					cardElement.setCard(payload.card().orElse(null));
+					hints.setCard(payload.card().orElse(null));
 				});
 		ClientPlayNetworking.registerGlobalReceiver(ServerHotswapPayload.ID,
 				(payload, _) -> {
