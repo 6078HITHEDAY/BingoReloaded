@@ -25,6 +25,10 @@ final class PlanningScreen extends Screen {
 	private final List<FormattedCharSequence> lines = new ArrayList<>();
 	private int pathWidth;
 
+	private int rightX() {
+		return width / 2 + 8;
+	}
+
 	private int endX() {
 		return Math.min(width - 8, width / 2 + 183);
 	}
@@ -74,6 +78,12 @@ final class PlanningScreen extends Screen {
 		return (int) row * size + (int) col;
 	}
 
+	private ShoppingHit shoppingWindow(int offset) {
+		int y = top();
+		return new ShoppingHit(rightX(), endX(), y, (height - 2 * y) / ShoppingHit.HEIGHT,
+				offset, hints.shopping().size());
+	}
+
 	private long noticeUntil;
 
 	private boolean lookup(double x, double y, boolean uses) {
@@ -85,7 +95,7 @@ final class PlanningScreen extends Screen {
 			stack = new ItemStack(hints.card().tasks().get(index).itemType());
 		} else {
 			var list = hints.shopping();
-			int row = ShoppingHit.index(x, y, width / 2 + 8, endX(), top(), height - top(), scroll, list.size());
+			int row = shoppingWindow(scroll).index(x, y);
 			if (showSteps || row < 0) return false;
 			stack = list.get(row).icon().copy();
 		}
@@ -129,7 +139,10 @@ final class PlanningScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-		scroll -= (int) Math.signum(vertical);
+		if (!hints.ready() || hints.card().size() <= 0) return false;
+		int delta = -(int) Math.signum(vertical);
+		if (showSteps) scroll += delta;
+		else scroll = shoppingWindow(scroll).scrollBy(delta);
 		return true;
 	}
 
@@ -142,7 +155,7 @@ final class PlanningScreen extends Screen {
 		}
 		int size = hints.card().size();
 		int step = pitch();
-		int x0 = left(), y0 = top(), right = width / 2 + 8;
+		int x0 = left(), y0 = top(), right = rightX();
 		int end = endX();
 		int bottom = height - y0;
 		g.fill(x0 - 7, y0 - 22, end + 6, bottom + 24, 0xEE101722);
@@ -190,7 +203,7 @@ final class PlanningScreen extends Screen {
 		}
 
 		if (showSteps) renderSteps(g, right, y0, end, bottom);
-		else renderList(g, right, y0, end, bottom, mouseX, mouseY);
+		else renderList(g, mouseX, mouseY);
 		if (hovered >= 0) {
 			var details = hints.details(hovered);
 			if (!details.isEmpty()) hints.renderDetails(g, details, mouseX, mouseY);
@@ -218,6 +231,7 @@ final class PlanningScreen extends Screen {
 		}
 		if (lines.isEmpty()) g.drawString(font, label("no_steps"), right, y0 + 4, CYAN);
 		int rows = (bottom - y0) / 12;
+		scroll = Math.clamp(scroll, 0, Math.max(0, lines.size() - rows));
 		scrollbar(g, y0, end, rows, 12, lines.size());
 		for (int i = 0; i < rows && scroll + i < lines.size(); i++) {
 			g.drawString(font, lines.get(scroll + i), right, y0 + i * 12, -1);
@@ -225,7 +239,6 @@ final class PlanningScreen extends Screen {
 	}
 
 	private void scrollbar(GuiGraphics g, int y0, int end, int rows, int spacing, int count) {
-		scroll = Math.clamp(scroll, 0, Math.max(0, count - rows));
 		if (count <= rows) return;
 		int track = rows * spacing;
 		int start = y0 + track * scroll / count;
@@ -233,9 +246,12 @@ final class PlanningScreen extends Screen {
 		g.fill(end, start, end + 2, start + Math.max(1, track * rows / count), CYAN);
 	}
 
-	private void renderList(GuiGraphics g, int right, int y0, int end, int bottom, int mouseX, int mouseY) {
+	private void renderList(GuiGraphics g, int mouseX, int mouseY) {
 		var list = hints.shopping();
-		int rows = (bottom - y0) / ShoppingHit.HEIGHT;
+		var window = shoppingWindow(scroll);
+		int right = window.left(), end = window.right(), y0 = window.top(), rows = window.rows();
+		scroll = window.scroll();
+		int hovered = window.index(mouseX, mouseY);
 		scrollbar(g, y0, end, rows, ShoppingHit.HEIGHT, list.size());
 		if (list.isEmpty()) g.drawString(font, label("empty"), right, y0 + 4, 0xFFA8E6BA);
 		for (int row = 0; row < rows && row + scroll < list.size(); row++) {
@@ -248,7 +264,7 @@ final class PlanningScreen extends Screen {
 			g.drawString(font, font.plainSubstrByWidth(entry.name().getString(), countX - right - 23),
 					right + 19, y + 4, -1);
 			g.drawString(font, count, countX, y + 4, GOLD);
-			if (mouseX >= right && mouseX < end && mouseY >= y && mouseY < y + ShoppingHit.HEIGHT) {
+			if (hovered == row + scroll) {
 				g.setTooltipForNextFrame(entry.name(), mouseX, mouseY);
 			}
 		}

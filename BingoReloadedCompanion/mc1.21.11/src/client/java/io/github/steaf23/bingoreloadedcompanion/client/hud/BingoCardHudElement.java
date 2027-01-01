@@ -6,7 +6,6 @@ import io.github.steaf23.bingoreloadedcompanion.card.HotswapTaskHolder;
 import io.github.steaf23.bingoreloadedcompanion.card.Task;
 import io.github.steaf23.bingoreloadedcompanion.client.BingoReloadedCompanionClient;
 import io.github.steaf23.bingoreloadedcompanion.client.CardGrid;
-import io.github.steaf23.bingoreloadedcompanion.client.config.Feature;
 import net.minecraft.util.Util;
 import io.github.steaf23.bingoreloadedcompanion.client.ExtraMath;
 import io.github.steaf23.bingoreloadedcompanion.client.TextColorGradient;
@@ -189,9 +188,6 @@ public class BingoCardHudElement implements HudElement {
 			.addColor(TextColor.parseColor("#750e0e").getOrThrow(), 0.8f)
 			.addColor(TextColor.fromLegacyFormat(ChatFormatting.DARK_GRAY), 1.0f);
 
-
-	private static final int ITEM_SIZE = 16;
-
 	private final HudConfigManager hudConfig;
 	private @Nullable BingoCard card;
 	private @Nullable ImmutableList<HotswapTaskHolder> hotswapTaskHolders;
@@ -207,24 +203,16 @@ public class BingoCardHudElement implements HudElement {
 		this.hudConfig = hudConfig;
 	}
 
-	private long[] glowUntil = new long[0];
+	private final CompletionGlow glow = new CompletionGlow();
+
+	public void setGlowEnabled(boolean enabled) {
+		glow.setEnabled(enabled);
+	}
 
 	public void setCard(@Nullable BingoCard card) {
 		if (card != null && !card.hasValidGrid()) card = null;
 		if (card != null && card.equals(this.card)) return;
-		if (card == null || this.card == null || card.size() != this.card.size() || card.mode() != this.card.mode()) {
-			glowUntil = new long[card == null ? 0 : card.tasks().size()];
-		} else if (BingoReloadedCompanionClient.features().contains(Feature.GLOW)) {
-			long until = Util.getMillis() + 900;
-			for (int i = 0; i < glowUntil.length; i++) {
-				Task old = this.card.tasks().get(i), next = card.tasks().get(i);
-				if (!next.completion().completed()) glowUntil[i] = 0;
-				else if (!old.completion().completed() && old.itemType() == next.itemType()
-						&& old.taskType().equals(next.taskType()) && old.requiredAmount() == next.requiredAmount()) {
-					glowUntil[i] = until;
-				}
-			}
-		}
+		glow.update(this.card, card, Util.getMillis());
 		this.card = card;
 		icons = card == null ? List.of() : card.tasks().stream()
 				.map(task -> task.itemType() == null ? ItemStack.EMPTY : new ItemStack(task.itemType(), task.requiredAmount()))
@@ -300,21 +288,12 @@ public class BingoCardHudElement implements HudElement {
 			matrices.scale(scaleFactorX, scaleFactorY);
 			matrices.translate(-tasksRect.x(), -tasksRect.y());
 
-			int spacing = 6;
-			int startOffsetX = tasksRect.x();
-			int startOffsetY = tasksRect.y();
-
 			long now = Util.getMillis();
 			int taskIdx = 0;
 			for (int y = 0; y < card.size(); y++) {
 				for (int x = 0; x < card.size(); x++) {
-					int xStart = startOffsetX + spacing * x + x * ITEM_SIZE;
-					int yStart = startOffsetY + spacing * y + y * ITEM_SIZE;
-
-					if (card.size() == 3) {
-						xStart += spacing + ITEM_SIZE;
-						yStart += spacing + ITEM_SIZE;
-					}
+					int xStart = tasksRect.x() + CardGrid.position(x, card.size());
+					int yStart = tasksRect.y() + CardGrid.position(y, card.size());
 
 					Task task = card.tasks().get(taskIdx);
 					HotswapTaskHolder holder = null;
@@ -328,8 +307,8 @@ public class BingoCardHudElement implements HudElement {
 						context.fill(xStart + 7, yStart + 1, xStart + 14, yStart + 3,
 								ScreenHelper.addAlphaToColor(0xFFDF60, (int) (255 * placement.transparency())));
 					}
-					if (glowUntil[taskIdx] > now) {
-						int alpha = (int) (CardGrid.glowAlpha(glowUntil[taskIdx] - now) * placement.transparency());
+					int alpha = (int) (glow.alpha(taskIdx, now) * placement.transparency());
+					if (alpha > 0) {
 						context.renderOutline(xStart, yStart, 21, 21, ScreenHelper.addAlphaToColor(0x83FFB0, alpha));
 					}
 					taskIdx++;

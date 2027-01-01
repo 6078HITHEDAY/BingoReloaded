@@ -1,5 +1,7 @@
 """Prepare the same Markdown preview for CI and for tagged Companion releases."""
 import hashlib
+import json
+import zipfile
 import os
 from pathlib import Path
 import re
@@ -8,8 +10,18 @@ import subprocess
 env = os.environ
 tag = env["VERSION_TAG"]
 version = tag[1:]
-file = f"bingoreloadedcompanion-{version}-mc1.21.11.jar"
-digest = hashlib.sha256((Path("build/libs") / file).read_bytes()).hexdigest()
+file = env["CLIENT_JAR"]
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*[.]jar", file):
+    raise ValueError("Invalid release archive name")
+archive = Path("build/libs") / file
+with zipfile.ZipFile(archive) as jar:
+    meta = json.loads(jar.read("fabric.mod.json"))
+    if (meta["id"] != "bingoreloadedcompanion" or meta["version"] != version
+            or meta["depends"]["minecraft"] != "1.21.11" or jar.testzip() is not None):
+        raise ValueError("Invalid Companion release archive")
+digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+    output.write(f"digest={digest}\n")
 repo = f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}"
 root = Path(env["GITHUB_WORKSPACE"])
 notes = root / ".github" / "companion-notes" / f"{tag}.md"
@@ -19,15 +31,30 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
-# Only consider reachable numeric releases older than the version being built.
-tags = git("tag", "--merged", "HEAD", "--sort=-version:refname").splitlines()
-previous = next((t for t in tags if re.fullmatch(r"v\d+\.\d+(?:\.\d+)?", t)
-                 and tuple(map(int, t[1:].split("."))) < tuple(map(int, version.split(".")))), None)
+def previous_release():
+    current = tuple(map(int, version.split(".")))
+    for candidate in git("tag", "--merged", "HEAD", "--sort=-version:refname").splitlines():
+        if not re.fullmatch(r"v[0-9]+[.][0-9]+(?:[.][0-9]+)?", candidate):
+            continue
+        number = candidate[1:]
+        if tuple(map(int, number.split("."))) >= current:
+            continue
+        # The upstream server also has numeric tags, some predating this client.
+        ref = f"refs/tags/{candidate}"
+        if not git("ls-tree", ref, "--", "gradle.properties"):
+            continue
+        config = git("show", f"{ref}:./gradle.properties")
+        if re.search(rf"(?m)^[ \t]*mod_version[ \t]*=[ \t]*{re.escape(number)}[ \t]*$", config):
+            return candidate
+    return None
+
+
+previous = previous_release()
 end = tag if env["GITHUB_REF"] == f"refs/tags/{tag}" else env["GITHUB_SHA"]
 details = f"{repo}/compare/{previous}...{end}" if previous else f"{repo}/commit/{end}"
 changes = notes.read_text(encoding="utf-8").strip() if notes.exists() else ""
 if not changes:
-    revision = f"{previous}..HEAD" if previous else "HEAD"
+    revision = f"refs/tags/{previous}..HEAD" if previous else "HEAD"
     subjects = git("log", "--no-merges", "--format=%s", "-30", revision).splitlines()
     changes = "\n".join(f"- {subject}" for subject in subjects) or f"- [查看变更详情]({details})"
 

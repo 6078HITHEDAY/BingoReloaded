@@ -16,6 +16,7 @@ public class CardGridTest {
 	}
 
 	@Test public void fullCardUsesExclusiveRightAndBottomEdges() {
+		assertEquals(110, CardGrid.HUD_SIZE);
 		assertEquals(0, CardGrid.cell(0, 0, 5));
 		assertEquals(5, CardGrid.cell(0, 22, 5));
 		assertEquals(24, CardGrid.cell(109.99, 109.99, 5));
@@ -23,10 +24,14 @@ public class CardGridTest {
 		assertEquals(-1, CardGrid.cell(0, 110, 5));
 	}
 
-	@Test public void glowFadesOutAndStaysOff() {
-		assertEquals(255, CardGrid.glowAlpha(900));
-		assertEquals(127, CardGrid.glowAlpha(450));
-		assertEquals(0, CardGrid.glowAlpha(0));
-		assertEquals(0, CardGrid.glowAlpha(-1));
+	@Test public void everyDrawnCellMapsBackToItsIndex() {
+		for (int size : new int[]{3, 5}) {
+			for (int i = 0; i < size * size; i++) {
+				int x = CardGrid.position(i % size, size);
+				int y = CardGrid.position(i / size, size);
+				assertEquals(i, CardGrid.cell(x, y, size));
+				assertEquals(i, CardGrid.cell(x + 21.99, y + 21.99, size));
+			}
+		}
 	}
 }

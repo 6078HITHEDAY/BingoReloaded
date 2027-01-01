@@ -48,4 +48,15 @@ public class FeatureTest {
 		assertThrows(IOException.class, () -> Feature.load(file()));
 		assertEquals("[]", Files.readString(file()));
 	}
+
+	@Test public void oldSettingsKeepNewHudOptionsOffUntilExplicitlyAdded() throws IOException {
+		Files.writeString(file(), """
+				{"planner": true, "chat": true}
+				""");
+		assertEquals(Set.of(Feature.PLANNER, Feature.CHAT), Feature.load(file()));
+		Files.writeString(file(), """
+				{"planner": true, "chat": true, "expand": true, "glow": true}
+				""");
+		assertEquals(Set.of(Feature.PLANNER, Feature.CHAT, Feature.EXPAND, Feature.GLOW), Feature.load(file()));
+	}
 }

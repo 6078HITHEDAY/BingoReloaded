@@ -40,7 +40,7 @@ import java.util.Set;
 public class BingoReloadedCompanionClient implements ClientModInitializer {
 
 	public static final Identifier BINGO_CARD_TASKS = ConfigurableHudRegistry.registerSubElement("bingocard", "tasks",
-			new HudInfo(false, 5 * 22, 5 * 22),
+			new HudInfo(false, CardGrid.HUD_SIZE, CardGrid.HUD_SIZE),
 			new HudPlacement(0.014, 0.1, true, 3.0f, 3.0f, 0.6));
 
 	public static final Identifier BINGO_CARD_GAMEMODE = ConfigurableHudRegistry.registerSubElement("bingocard", "gamemode",

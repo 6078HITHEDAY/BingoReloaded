@@ -66,6 +66,7 @@ final class CraftingHints {
 	private Set<Feature> features = Set.of();
 
 	void configure(Set<Feature> enabled) {
+		hud.setGlowEnabled(enabled.contains(Feature.GLOW));
 		// HUD-only settings do not require a recipe scan.
 		var helpers = java.util.EnumSet.noneOf(Feature.class);
 		helpers.addAll(enabled);
