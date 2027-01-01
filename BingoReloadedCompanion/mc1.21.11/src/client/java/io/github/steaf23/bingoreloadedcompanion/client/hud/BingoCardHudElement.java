@@ -6,7 +6,6 @@ import io.github.steaf23.bingoreloadedcompanion.card.HotswapTaskHolder;
 import io.github.steaf23.bingoreloadedcompanion.card.Task;
 import io.github.steaf23.bingoreloadedcompanion.client.BingoReloadedCompanionClient;
 import io.github.steaf23.bingoreloadedcompanion.client.CardGrid;
-import io.github.steaf23.bingoreloadedcompanion.client.config.Feature;
 import net.minecraft.util.Util;
 import io.github.steaf23.bingoreloadedcompanion.client.ExtraMath;
 import io.github.steaf23.bingoreloadedcompanion.client.TextColorGradient;
@@ -207,6 +206,12 @@ public class BingoCardHudElement implements HudElement {
 		this.hudConfig = hudConfig;
 	}
 
+	private boolean glowEnabled;
+
+	public void setGlowEnabled(boolean enabled) {
+		glowEnabled = enabled;
+	}
+
 	private long[] glowUntil = new long[0];
 
 	public void setCard(@Nullable BingoCard card) {
@@ -214,7 +219,7 @@ public class BingoCardHudElement implements HudElement {
 		if (card != null && card.equals(this.card)) return;
 		if (card == null || this.card == null || card.size() != this.card.size() || card.mode() != this.card.mode()) {
 			glowUntil = new long[card == null ? 0 : card.tasks().size()];
-		} else if (BingoReloadedCompanionClient.features().contains(Feature.GLOW)) {
+		} else if (glowEnabled) {
 			long until = Util.getMillis() + 900;
 			for (int i = 0; i < glowUntil.length; i++) {
 				Task old = this.card.tasks().get(i), next = card.tasks().get(i);
