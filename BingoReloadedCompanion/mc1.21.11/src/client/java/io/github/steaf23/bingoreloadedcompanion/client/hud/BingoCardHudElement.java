@@ -188,9 +188,6 @@ public class BingoCardHudElement implements HudElement {
 			.addColor(TextColor.parseColor("#750e0e").getOrThrow(), 0.8f)
 			.addColor(TextColor.fromLegacyFormat(ChatFormatting.DARK_GRAY), 1.0f);
 
-
-	private static final int ITEM_SIZE = 16;
-
 	private final HudConfigManager hudConfig;
 	private @Nullable BingoCard card;
 	private @Nullable ImmutableList<HotswapTaskHolder> hotswapTaskHolders;
@@ -291,21 +288,12 @@ public class BingoCardHudElement implements HudElement {
 			matrices.scale(scaleFactorX, scaleFactorY);
 			matrices.translate(-tasksRect.x(), -tasksRect.y());
 
-			int spacing = 6;
-			int startOffsetX = tasksRect.x();
-			int startOffsetY = tasksRect.y();
-
 			long now = Util.getMillis();
 			int taskIdx = 0;
 			for (int y = 0; y < card.size(); y++) {
 				for (int x = 0; x < card.size(); x++) {
-					int xStart = startOffsetX + spacing * x + x * ITEM_SIZE;
-					int yStart = startOffsetY + spacing * y + y * ITEM_SIZE;
-
-					if (card.size() == 3) {
-						xStart += spacing + ITEM_SIZE;
-						yStart += spacing + ITEM_SIZE;
-					}
+					int xStart = tasksRect.x() + CardGrid.position(x, card.size());
+					int yStart = tasksRect.y() + CardGrid.position(y, card.size());
 
 					Task task = card.tasks().get(taskIdx);
 					HotswapTaskHolder holder = null;

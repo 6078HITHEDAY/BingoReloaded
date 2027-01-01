@@ -22,4 +22,15 @@ public class CardGridTest {
 		assertEquals(-1, CardGrid.cell(110, 0, 5));
 		assertEquals(-1, CardGrid.cell(0, 110, 5));
 	}
+
+	@Test public void everyDrawnCellMapsBackToItsIndex() {
+		for (int size : new int[]{3, 5}) {
+			for (int i = 0; i < size * size; i++) {
+				int x = CardGrid.position(i % size, size);
+				int y = CardGrid.position(i / size, size);
+				assertEquals(i, CardGrid.cell(x, y, size));
+				assertEquals(i, CardGrid.cell(x + 21.99, y + 21.99, size));
+			}
+		}
+	}
 }
