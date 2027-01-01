@@ -6,7 +6,7 @@ import static org.junit.Assert.assertEquals;
 
 public class ShoppingHitTest {
 	private int hit(double x, double y, int count) {
-		return ShoppingHit.index(x, y, 20, 100, 10, 50, 3, count);
+		return new ShoppingHit(20, 100, 10, 2, 3, count).index(x, y);
 	}
 
 	@Test
@@ -22,7 +22,16 @@ public class ShoppingHitTest {
 		assertEquals(-1, hit(100, 10, 8));
 		assertEquals(-1, hit(20, 9, 8));
 		assertEquals(-1, hit(20, 46, 8));
-		assertEquals(-1, hit(20, 28, 4));
+		assertEquals(3, hit(20, 28, 4));
+		assertEquals(-1, hit(20, 28, 1));
 		assertEquals(-1, hit(20, 10, 0));
+	}
+
+	@Test public void lookupBeforeRedrawUsesOnlyReachableOffsets() {
+		assertEquals(0, new ShoppingHit(20, 100, 10, 6, 0, 2).scrollBy(1));
+		assertEquals(1, new ShoppingHit(20, 100, 10, 6, 3, 8).scrollBy(-1));
+		assertEquals(0, new ShoppingHit(20, 100, 10, 6, 1, 2).index(20, 10));
+		assertEquals(0, new ShoppingHit(20, 100, 10, 6, -1, 8).index(20, 10));
+		assertEquals(2, new ShoppingHit(20, 100, 10, 6, 3, 8).index(20, 10));
 	}
 }
