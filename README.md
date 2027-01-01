@@ -73,6 +73,8 @@ Mod Menu 里选中 BingoReloadedCompanion，点配置。悬停开关可看说明
 
 没装 Mod Menu 时，先启动一次再退出，把 `config/bingoreloadedcompanion-features.json` 里要开的项改成 `true`，然后重新进入游戏。`bingoreloadedcompanion.json` 只存 HUD 位置和缩放，两边互不影响。
 
+从 1.5 升级后，旧配置可能没有新增的键，缺少的开关默认关闭。要启用「点击展开任务卡」，请在原有 JSON 对象里将 `"planner": true` 和 `"expand": true` 都设好。要启用「任务完成高亮」，请设置 `"glow": true`。缺少的键可以手动添加，用逗号分隔各项，保留其他设置。
+
 「HUD 布局」仍是原来的移动、缩放和显隐。悬浮清单打开后，还要在布局里让这个元素保持可见。
 
 下面的说明都假设对应开关已经打开。
