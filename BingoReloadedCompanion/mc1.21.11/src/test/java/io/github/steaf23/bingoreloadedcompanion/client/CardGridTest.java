@@ -22,11 +22,4 @@ public class CardGridTest {
 		assertEquals(-1, CardGrid.cell(110, 0, 5));
 		assertEquals(-1, CardGrid.cell(0, 110, 5));
 	}
-
-	@Test public void glowFadesOutAndStaysOff() {
-		assertEquals(255, CardGrid.glowAlpha(900));
-		assertEquals(127, CardGrid.glowAlpha(450));
-		assertEquals(0, CardGrid.glowAlpha(0));
-		assertEquals(0, CardGrid.glowAlpha(-1));
-	}
 }

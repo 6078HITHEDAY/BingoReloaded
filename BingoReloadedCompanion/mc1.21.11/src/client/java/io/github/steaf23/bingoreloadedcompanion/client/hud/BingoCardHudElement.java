@@ -206,30 +206,16 @@ public class BingoCardHudElement implements HudElement {
 		this.hudConfig = hudConfig;
 	}
 
-	private boolean glowEnabled;
+	private final CompletionGlow glow = new CompletionGlow();
 
 	public void setGlowEnabled(boolean enabled) {
-		glowEnabled = enabled;
+		glow.setEnabled(enabled);
 	}
-
-	private long[] glowUntil = new long[0];
 
 	public void setCard(@Nullable BingoCard card) {
 		if (card != null && !card.hasValidGrid()) card = null;
 		if (card != null && card.equals(this.card)) return;
-		if (card == null || this.card == null || card.size() != this.card.size() || card.mode() != this.card.mode()) {
-			glowUntil = new long[card == null ? 0 : card.tasks().size()];
-		} else if (glowEnabled) {
-			long until = Util.getMillis() + 900;
-			for (int i = 0; i < glowUntil.length; i++) {
-				Task old = this.card.tasks().get(i), next = card.tasks().get(i);
-				if (!next.completion().completed()) glowUntil[i] = 0;
-				else if (!old.completion().completed() && old.itemType() == next.itemType()
-						&& old.taskType().equals(next.taskType()) && old.requiredAmount() == next.requiredAmount()) {
-					glowUntil[i] = until;
-				}
-			}
-		}
+		glow.update(this.card, card, Util.getMillis());
 		this.card = card;
 		icons = card == null ? List.of() : card.tasks().stream()
 				.map(task -> task.itemType() == null ? ItemStack.EMPTY : new ItemStack(task.itemType(), task.requiredAmount()))
@@ -333,8 +319,8 @@ public class BingoCardHudElement implements HudElement {
 						context.fill(xStart + 7, yStart + 1, xStart + 14, yStart + 3,
 								ScreenHelper.addAlphaToColor(0xFFDF60, (int) (255 * placement.transparency())));
 					}
-					if (glowUntil[taskIdx] > now) {
-						int alpha = (int) (CardGrid.glowAlpha(glowUntil[taskIdx] - now) * placement.transparency());
+					int alpha = (int) (glow.alpha(taskIdx, now) * placement.transparency());
+					if (alpha > 0) {
 						context.renderOutline(xStart, yStart, 21, 21, ScreenHelper.addAlphaToColor(0x83FFB0, alpha));
 					}
 					taskIdx++;

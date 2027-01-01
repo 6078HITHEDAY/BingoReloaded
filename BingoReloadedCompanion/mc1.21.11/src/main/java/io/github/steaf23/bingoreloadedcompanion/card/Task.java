@@ -4,7 +4,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 
 public record Task(TaskCompletion completion, Identifier taskType, Item itemType, int requiredAmount) {
-
+	public boolean sameObjective(Task other) {
+		return itemType == other.itemType && requiredAmount == other.requiredAmount && taskType.equals(other.taskType);
+	}
 
 	public record TaskCompletion(boolean completed, String completedByPlayer, String completedByTeam, int teamColor) {
 
