@@ -1,5 +1,9 @@
 package io.github.steaf23.bingoreloadedcompanion.client;
 
+import io.github.steaf23.bingoreloadedcompanion.client.compat.RecipeViewers;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -23,6 +27,12 @@ final class PlanningScreen extends Screen {
 
 	private int endX() {
 		return Math.min(width - 8, width / 2 + 183);
+	}
+
+	private boolean overReset(double x, double y) {
+		int bottom = height - top();
+		return hints.selectionCount() > 0 && x >= left() && x < left() + 64
+				&& y >= bottom + 3 && y < bottom + 20;
 	}
 
 	private boolean overSwitch(double x, double y) {
@@ -64,9 +74,44 @@ final class PlanningScreen extends Screen {
 		return (int) row * size + (int) col;
 	}
 
+	private long noticeUntil;
+
+	private boolean lookup(double x, double y, boolean uses) {
+		if (!RecipeViewers.available() || !hints.ready() || hints.card().size() <= 0) return false;
+		int index = cell(x, y);
+		ItemStack stack;
+		if (index >= 0) {
+			if (index >= hints.card().tasks().size() || !hints.eligible(index)) return false;
+			stack = new ItemStack(hints.card().tasks().get(index).itemType());
+		} else {
+			var list = hints.shopping();
+			int row = ShoppingHit.index(x, y, width / 2 + 8, endX(), top(), height - top(), scroll, list.size());
+			if (showSteps || row < 0) return false;
+			stack = list.get(row).icon().copy();
+		}
+		noticeUntil = RecipeViewers.open(stack, uses) ? 0 : net.minecraft.util.Util.getMillis() + 1800;
+		return true;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent key) {
+		if (key.modifiers() == 0 && (key.key() == GLFW.GLFW_KEY_R || key.key() == GLFW.GLFW_KEY_U)) {
+			var mouse = minecraft.mouseHandler;
+			var window = minecraft.getWindow();
+			if (lookup(mouse.getScaledXPos(window), mouse.getScaledYPos(window), key.key() == GLFW.GLFW_KEY_U)) return true;
+		}
+		return super.keyPressed(key);
+	}
+
 	@Override
 	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+		if (click.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && lookup(click.x(), click.y(), false)) return true;
 		if (hints.ready() && hints.card().size() > 0 && click.button() == 0) {
+			if (overReset(click.x(), click.y())) {
+				hints.clearSelection();
+				scroll = 0;
+				return true;
+			}
 			if (overSwitch(click.x(), click.y())) {
 				showSteps = !showSteps;
 				scroll = 0;
@@ -101,13 +146,29 @@ final class PlanningScreen extends Screen {
 		int end = endX();
 		int bottom = height - y0;
 		g.fill(x0 - 7, y0 - 22, end + 6, bottom + 24, 0xEE101722);
-		g.drawString(font, title, x0, y0 - 15, GOLD);
+		int total = hints.card().tasks().size();
+		int done = (int) hints.card().tasks().stream().filter(t -> t.completion().completed()).count();
+		g.drawString(font, "Bingo  " + done + "/" + total, x0, y0 - 16, GOLD);
+		int track = size * step - 1;
+		g.fill(x0, y0 - 5, x0 + track, y0 - 3, 0xFF364356);
+		g.fill(x0, y0 - 5, x0 + track * done / total, y0 - 3, 0xFF88FF88);
 		g.drawString(font, font.plainSubstrByWidth(hints.scope().getString(), end - right - (hints.showSteps() ? 46 : 0)), right, y0 - 15, CYAN);
 		if (hints.showSteps()) {
 			g.fill(end - 44, y0 - 19, end, y0 - 3, overSwitch(mouseX, mouseY) ? 0xFF406471 : 0xFF263C51);
 			g.drawCenteredString(font, label(showSteps ? "list" : "steps"), end - 22, y0 - 15, -1);
 		}
-		g.drawString(font, label("help"), x0, bottom + 8, 0xFFCCD6E2);
+		boolean notice = net.minecraft.util.Util.getMillis() < noticeUntil;
+		var help = label(notice ? "no_result" : RecipeViewers.available() ? "viewer_help" : "help");
+		int helpStart = x0;
+		if (hints.selectionCount() > 0) {
+			g.fill(x0, bottom + 3, x0 + 64, bottom + 20, overReset(mouseX, mouseY) ? 0xFF406471 : 0xFF263C51);
+			g.drawCenteredString(font, label("reset").copy().append(" " + hints.selectionCount()), x0 + 32, bottom + 8, CYAN);
+			helpStart += 68;
+		}
+		if (font.width(help) > end - helpStart && !notice) {
+			help = label(RecipeViewers.available() ? "short_viewer" : "short_help");
+		}
+		g.drawCenteredString(font, help, (helpStart + end) / 2, bottom + 8, notice ? GOLD : 0xFFCCD6E2);
 		int hovered = cell(mouseX, mouseY);
 		for (int i = 0; i < hints.card().tasks().size(); i++) {
 			var task = hints.card().tasks().get(i);
@@ -119,7 +180,10 @@ final class PlanningScreen extends Screen {
 			g.renderItem(stack, x + inset, y + inset);
 			g.renderItemDecorations(font, stack, x + inset, y + inset);
 			if (!hints.eligible(i)) g.fill(x, y, x + step - 1, y + step - 1, 0x99000000);
-			if (task.completion().completed()) g.drawString(font, "✓", x + 1, y + 1, 0xFF88FF88);
+			if (task.completion().completed()) {
+				g.fill(x, y, x + step - 1, y + step - 1, 0x403BBA78);
+				g.drawString(font, "✓", x + 1, y + 1, 0xFF88FF88);
+			}
 			if (hints.selected(i) || hovered == i) {
 				g.renderOutline(x, y, step - 1, step - 1, hints.selected(i) ? CYAN : -1);
 			}
@@ -130,6 +194,15 @@ final class PlanningScreen extends Screen {
 		if (hovered >= 0) {
 			var details = hints.details(hovered);
 			if (!details.isEmpty()) hints.renderDetails(g, details, mouseX, mouseY);
+			else {
+				var task = hints.card().tasks().get(hovered);
+				var icon = hints.taskIcon(hovered);
+				var name = icon.isEmpty() ? Component.literal(task.taskType().getPath()) : icon.getHoverName().copy();
+				if (task.completion().completed()) {
+					name.append(" ✓ " + task.completion().completedByPlayer());
+				}
+				g.setTooltipForNextFrame(name, mouseX, mouseY);
+			}
 		}
 	}
 
@@ -162,20 +235,20 @@ final class PlanningScreen extends Screen {
 
 	private void renderList(GuiGraphics g, int right, int y0, int end, int bottom, int mouseX, int mouseY) {
 		var list = hints.shopping();
-		int rows = (bottom - y0) / 18;
-		scrollbar(g, y0, end, rows, 18, list.size());
+		int rows = (bottom - y0) / ShoppingHit.HEIGHT;
+		scrollbar(g, y0, end, rows, ShoppingHit.HEIGHT, list.size());
 		if (list.isEmpty()) g.drawString(font, label("empty"), right, y0 + 4, 0xFFA8E6BA);
 		for (int row = 0; row < rows && row + scroll < list.size(); row++) {
 			var entry = list.get(row + scroll);
 			var stack = entry.icon();
-			int y = y0 + row * 18;
+			int y = y0 + row * ShoppingHit.HEIGHT;
 			String count = entry.count();
 			int countX = end - font.width(count) - 5;
 			g.renderItem(stack, right, y);
 			g.drawString(font, font.plainSubstrByWidth(entry.name().getString(), countX - right - 23),
 					right + 19, y + 4, -1);
 			g.drawString(font, count, countX, y + 4, GOLD);
-			if (mouseX >= right && mouseX < end && mouseY >= y && mouseY < y + 18) {
+			if (mouseX >= right && mouseX < end && mouseY >= y && mouseY < y + ShoppingHit.HEIGHT) {
 				g.setTooltipForNextFrame(entry.name(), mouseX, mouseY);
 			}
 		}

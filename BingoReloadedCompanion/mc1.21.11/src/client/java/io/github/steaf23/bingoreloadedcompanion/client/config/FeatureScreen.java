@@ -40,7 +40,7 @@ final class FeatureScreen extends Screen {
 	protected void init() {
 		int column = Math.min(166, (width - 24) / 2);
 		int left = width / 2 - column - 3;
-		int top = height / 2 - 61;
+		int top = height / 2 - 72;
 		for (Feature feature : Feature.values()) {
 			int index = feature.ordinal();
 			var toggle = Button.builder(caption(feature), button -> {
@@ -53,12 +53,12 @@ final class FeatureScreen extends Screen {
 		addRenderableWidget(Button.builder(text("disable"), button -> {
 			draft.clear();
 			toggles.forEach((feature, toggle) -> toggle.setMessage(caption(feature)));
-		}).bounds(left, top + 121, column, 20).build());
+		}).bounds(left, top + 144, column, 20).build());
 		addRenderableWidget(Button.builder(text("layout"), button ->
 				minecraft.setScreen(new BingoConfigScreen(this, BingoReloadedCompanionClient.getHudConfig())))
-				.bounds(width / 2 + 3, top + 121, column, 20).build());
+				.bounds(width / 2 + 3, top + 144, column, 20).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose())
-				.bounds(left, top + 145, column, 20).build());
+				.bounds(left, top + 168, column, 20).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> {
 			try {
 				BingoReloadedCompanionClient.saveFeatures(draft);
@@ -67,7 +67,7 @@ final class FeatureScreen extends Screen {
 				saveFailed = true;
 				LogUtils.getLogger().error("Unable to save Bingo features", error);
 			}
-		}).bounds(width / 2 + 3, top + 145, column, 20).build());
+		}).bounds(width / 2 + 3, top + 168, column, 20).build());
 	}
 
 	@Override
@@ -78,8 +78,8 @@ final class FeatureScreen extends Screen {
 	@Override
 	public void render(GuiGraphics graphics, int x, int y, float delta) {
 		super.render(graphics, x, y, delta);
-		graphics.drawCenteredString(font, title, width / 2, height / 2 - 96, 0xFFFFD766);
-		graphics.drawCenteredString(font, text(saveFailed ? "error" : "hint"), width / 2, height / 2 - 80,
+		graphics.drawCenteredString(font, title, width / 2, height / 2 - 108, 0xFFFFD766);
+		graphics.drawCenteredString(font, text(saveFailed ? "error" : "hint"), width / 2, height / 2 - 93,
 				saveFailed ? 0xFFFF7777 : 0xFFBBC7D8);
 	}
 }
