@@ -193,7 +193,7 @@ git push origin v1.7
 gradle -p BingoReloadedCompanion/mc1.21.11 test remapJar
 ```
 
-成品在 `BingoReloadedCompanion/mc1.21.11/build/libs/`。保留整个仓库目录。1.21.11 子项目会复用父目录里的材料匹配算法和单元测试。根目录默认项目面向 26.3。
+成品在 `BingoReloadedCompanion/mc1.21.11/build/libs/`。1.21.11 子项目已包含全部规划算法与单元测试，可直接独立构建。
 
 </details>
 

@@ -19,6 +19,38 @@ public enum Feature {
 		return name().toLowerCase(Locale.ROOT);
 	}
 
+	public static Set<Feature> activeHelpers(Set<Feature> enabled) {
+		var helpers = EnumSet.noneOf(Feature.class);
+		helpers.addAll(enabled);
+		helpers.remove(EXPAND);
+		helpers.remove(GLOW);
+		return Set.copyOf(helpers);
+	}
+
+	public static boolean canOpenPlanner(Set<Feature> enabled) {
+		return enabled.contains(PLANNER);
+	}
+
+	public static boolean canExpandFromHud(Set<Feature> enabled) {
+		return enabled.contains(PLANNER) && enabled.contains(EXPAND);
+	}
+
+	public static boolean tracksShopping(Set<Feature> enabled) {
+		return enabled.contains(PLANNER) || enabled.contains(SHOPPING) || highlightsSlots(enabled);
+	}
+
+	public static boolean highlightsSlots(Set<Feature> enabled) {
+		return enabled.contains(INVENTORY) || enabled.contains(CONTAINER);
+	}
+
+	public static boolean showsTaskDetails(Set<Feature> enabled) {
+		return enabled.contains(MISSING) || enabled.contains(STEPS) || enabled.contains(SMELTING);
+	}
+
+	public static boolean needsImmediateCraftCheck(Set<Feature> enabled) {
+		return enabled.contains(BORDERS) || enabled.contains(CHAT);
+	}
+
 	public static Set<Feature> load(Path file) throws IOException {
 		if (!Files.exists(file)) {
 			save(file, Set.of());

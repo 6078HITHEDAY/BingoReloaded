@@ -12,10 +12,4 @@ public class PayloadHelper {
 		}
 		return new String(bytes);
 	}
-
-	static void writeString(String text, RegistryFriendlyByteBuf stream) {
-		byte[] bytes = text.getBytes();
-		stream.writeShort(bytes.length);
-		stream.writeBytes(bytes);
-	}
 }

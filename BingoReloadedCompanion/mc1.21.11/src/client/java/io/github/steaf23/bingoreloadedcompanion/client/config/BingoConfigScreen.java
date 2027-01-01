@@ -5,6 +5,7 @@ import io.github.steaf23.bingoreloadedcompanion.card.BingoGamemode;
 import io.github.steaf23.bingoreloadedcompanion.card.Task;
 import io.github.steaf23.bingoreloadedcompanion.client.BingoReloadedCompanionClient;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.BingoCardHudElement;
+import io.github.steaf23.bingoreloadedcompanion.client.hud.ShoppingHudElement;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.HudConfigManager;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.HudPlacement;
 import io.github.steaf23.bingoreloadedcompanion.client.util.ScreenHelper;
@@ -29,6 +30,7 @@ public class BingoConfigScreen extends Screen {
 	private final Screen modMenuScreen;
 	private final HudConfigManager configManager;
 	private final BingoCardHudElement previewCard;
+	private final ShoppingHudElement previewShopping;
 
 	private static final Identifier HIDE_BUTTON = Identifier.parse("bingoreloadedcompanion:hide_button");
 	private static final Identifier HIDE_BUTTON_HIGHLIGHT = Identifier.parse("bingoreloadedcompanion:hide_button_highlighted");
@@ -69,6 +71,7 @@ public class BingoConfigScreen extends Screen {
 
 		this.configManager = hudConfig;
 		this.previewCard = new BingoCardHudElement(this.configManager);
+		this.previewShopping = new ShoppingHudElement(this.configManager);
 
 		List<Task> testTasks = new ArrayList<>();
 		for (int i = 0; i < 25; i++) {
@@ -76,8 +79,6 @@ public class BingoConfigScreen extends Screen {
 		}
 		BingoCard testCard5x = new BingoCard(BingoGamemode.REGULAR, 5, testTasks);
 		previewCard.setCard(testCard5x);
-		previewCard.setShopping(Component.translatable("bingoreloadedcompanion.plan.line"),
-				List.of(new BingoCardHudElement.ShoppingRow(Items.IRON_INGOT, 3), new BingoCardHudElement.ShoppingRow(Items.OAK_LOG, 2)));
 	}
 
 	@Override
@@ -114,6 +115,7 @@ public class BingoConfigScreen extends Screen {
 		super.render(context, mouseX, mouseY, deltaTicks);
 
 		previewCard.renderElement(context, deltaTicks);
+		previewShopping.renderShopping(context);
 
 		{ // Draw the info tooltip at the top
 			double infoAlpha = mouseY < 40 ? 0.5 : 1.0;
@@ -311,7 +313,7 @@ public class BingoConfigScreen extends Screen {
 			return true;
 		}
 
-		for (Identifier element : elements) {
+		for (Identifier element : elements.reversed()) {
 			if (isMouseOverElement(element, mouseX, mouseY)) {
 				if (selectedElement == element) {
 					dragging = true;
@@ -368,7 +370,7 @@ public class BingoConfigScreen extends Screen {
 			return;
 		}
 
-		for (Identifier element : elements) {
+		for (Identifier element : elements.reversed()) {
 			if (isMouseOverElement(element, mouseX, mouseY)) {
 				if (element == selectedElement) {
 					GLFW.glfwSetCursor(getGameWindowId(), MOVE_CURSOR);

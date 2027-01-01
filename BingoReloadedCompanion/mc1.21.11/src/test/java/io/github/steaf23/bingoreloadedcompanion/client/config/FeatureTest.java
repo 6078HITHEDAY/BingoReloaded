@@ -59,4 +59,35 @@ public class FeatureTest {
 				""");
 		assertEquals(Set.of(Feature.PLANNER, Feature.CHAT, Feature.EXPAND, Feature.GLOW), Feature.load(file()));
 	}
+
+	@Test public void hudOnlyFlagsDoNotActivateRecipeHelpers() {
+		assertTrue(Feature.activeHelpers(Set.of(Feature.EXPAND, Feature.GLOW)).isEmpty());
+		assertEquals(Set.of(Feature.BORDERS), Feature.activeHelpers(Set.of(Feature.EXPAND, Feature.GLOW, Feature.BORDERS)));
+	}
+
+	@Test public void taskDetailsRequireMissingStepsOrSmelting() {
+		assertFalse(Feature.showsTaskDetails(Set.of()));
+		assertFalse(Feature.showsTaskDetails(Set.of(Feature.BORDERS, Feature.CHAT, Feature.PLANNER)));
+		assertTrue(Feature.showsTaskDetails(Set.of(Feature.MISSING)));
+		assertTrue(Feature.showsTaskDetails(Set.of(Feature.STEPS)));
+		assertTrue(Feature.showsTaskDetails(Set.of(Feature.SMELTING)));
+		assertTrue(Feature.showsTaskDetails(Set.of(Feature.BORDERS, Feature.STEPS)));
+	}
+
+	@Test public void compositeCapabilitiesRequireTheirPrerequisites() {
+		assertFalse(Feature.canExpandFromHud(Set.of(Feature.EXPAND)));
+		assertTrue(Feature.canExpandFromHud(Set.of(Feature.EXPAND, Feature.PLANNER)));
+		assertTrue(Feature.canOpenPlanner(Set.of(Feature.PLANNER)));
+		assertFalse(Feature.canOpenPlanner(Set.of(Feature.EXPAND)));
+		assertTrue(Feature.highlightsSlots(Set.of(Feature.INVENTORY)));
+		assertTrue(Feature.highlightsSlots(Set.of(Feature.CONTAINER)));
+		assertFalse(Feature.highlightsSlots(Set.of(Feature.SHOPPING)));
+		assertTrue(Feature.tracksShopping(Set.of(Feature.PLANNER)));
+		assertTrue(Feature.tracksShopping(Set.of(Feature.SHOPPING)));
+		assertTrue(Feature.tracksShopping(Set.of(Feature.INVENTORY)));
+		assertFalse(Feature.tracksShopping(Set.of(Feature.BORDERS)));
+		assertTrue(Feature.needsImmediateCraftCheck(Set.of(Feature.BORDERS)));
+		assertTrue(Feature.needsImmediateCraftCheck(Set.of(Feature.CHAT)));
+		assertFalse(Feature.needsImmediateCraftCheck(Set.of(Feature.PLANNER)));
+	}
 }

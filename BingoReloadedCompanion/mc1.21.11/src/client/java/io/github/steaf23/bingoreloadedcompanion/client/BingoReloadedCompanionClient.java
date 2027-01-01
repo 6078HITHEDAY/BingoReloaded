@@ -12,8 +12,9 @@ import io.github.steaf23.bingoreloadedcompanion.client.hud.HudConfigManager;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.HudInfo;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.HudPlacement;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.HudTimer;
+import io.github.steaf23.bingoreloadedcompanion.client.hud.ShoppingHudElement;
+import io.github.steaf23.bingoreloadedcompanion.client.util.WrappedTooltip;
 import io.github.steaf23.bingoreloadedcompanion.network.ClientHelloPayload;
-import io.github.steaf23.bingoreloadedcompanion.network.EditTaskListPayload;
 import io.github.steaf23.bingoreloadedcompanion.network.ServerHotswapPayload;
 import io.github.steaf23.bingoreloadedcompanion.network.ServerUpdateCardPayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -29,7 +30,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import org.lwjgl.glfw.GLFW;
 
@@ -50,7 +50,11 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 	public static final Identifier SHOPPING = ConfigurableHudRegistry.registerSubElement("bingocard", "shopping",
 			new HudInfo(false, 130, 88), new HudPlacement(0.77, 0.14, true, 2.0f, 2.0f, 0.95));
 
-	private static CraftingHints hints;
+	private static CompanionSession session;
+	private static BingoCardHudElement cardElement;
+	private static ShoppingHudElement shoppingElement;
+	private static final WrappedTooltip SCREEN_TOOLTIP = new WrappedTooltip();
+	private static long syncedRevision = -1;
 
 	private static final Path FEATURES_PATH = FabricLoader.getInstance().getConfigDir()
 			.resolve("bingoreloadedcompanion-features.json");
@@ -64,12 +68,13 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 		if (features.equals(enabled)) return;
 		Feature.save(FEATURES_PATH, enabled);
 		features = Set.copyOf(enabled);
-		hints.configure(features);
+		session.configure(features);
+		syncHud();
 	}
 
 	public static int slotColor(Slot slot) {
-		Feature feature = slot.container instanceof Inventory ? Feature.INVENTORY : Feature.CONTAINER;
-		return features.contains(feature) ? hints.slotColor(slot.getItem()) : 0;
+		if (cardElement != null && cardElement.isHidden()) return 0;
+		return session.slotColor(slot);
 	}
 
 	private static final HudConfigManager HUD_CONFIG = new HudConfigManager();
@@ -81,44 +86,55 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 	public void onInitializeClient() {
 
 		PayloadTypeRegistry.playC2S().register(ClientHelloPayload.ID, ClientHelloPayload.CODEC);
-		PayloadTypeRegistry.playC2S().register(EditTaskListPayload.ID, EditTaskListPayload.CODEC);
 
 		PayloadTypeRegistry.playS2C().register(ServerUpdateCardPayload.ID, ServerUpdateCardPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ServerHotswapPayload.ID, ServerHotswapPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(EditTaskListPayload.ID, EditTaskListPayload.CODEC);
 
 		HUD_CONFIG.load();
 
 		ClientTickEvents.END_CLIENT_TICK.register(new HudTimer());
 
-		BingoCardHudElement cardElement = new BingoCardHudElement(HUD_CONFIG);
-		hints = new CraftingHints(cardElement);
+		cardElement = new BingoCardHudElement(HUD_CONFIG);
+		session = new CompanionSession();
+		shoppingElement = new ShoppingHudElement(HUD_CONFIG,
+				() -> session.card() == null || cardElement.isHidden() || cardElement.isRenderingInScreen()
+						|| !features.contains(Feature.SHOPPING),
+				session::scopeTitle, session::shopping);
 		try {
 			features = Feature.load(FEATURES_PATH);
 		} catch (IOException | JsonParseException error) {
 			LogUtils.getLogger().warn("Could not load Bingo features, leaving helpers disabled", error);
 		}
-		hints.configure(features);
-		ClientTickEvents.END_CLIENT_TICK.register(hints::tick);
+		session.configure(features);
+		syncHud();
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			session.tick(client);
+			if (syncedRevision != session.revision()) syncHud();
+		});
 
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, "card_display"), cardElement);
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, "shopping_display"), shoppingElement);
 
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
 			if (screen instanceof AbstractContainerScreen<?> containerScreen) {
 				cardElement.setRenderingInScreen(true);
 				ScreenMouseEvents.allowMouseClick(screen).register((current, click) -> {
-					if (click.button() != 0 || click.modifiers() != 0 || !features.contains(Feature.EXPAND)
-							|| !features.contains(Feature.PLANNER) || client.player == null || client.player.isSpectator()
-							|| !containerScreen.getMenu().getCarried().isEmpty() || hints.card() == null
+					if (click.button() != 0 || click.modifiers() != 0 || !Feature.canExpandFromHud(features)
+							|| client.player == null || client.player.isSpectator()
+							|| !containerScreen.getMenu().getCarried().isEmpty() || session.card() == null
 							|| cardElement.cellAt(click.x(), click.y()) < 0) return true;
 					current.onClose();
-					client.setScreen(new PlanningScreen(hints));
+					client.setScreen(new PlanningScreen(session));
 					return false;
 				});
 				ScreenEvents.afterRender(screen).register((renderedScreen, drawContext, mouseX, mouseY, tickDelta) -> {
 
 					cardElement.renderFromScreen(drawContext, tickDelta);
-					cardElement.tooltip(drawContext, mouseX, mouseY);
+					int cell = cardElement.cellAt(mouseX, mouseY);
+					if (cell >= 0) {
+						var details = session.details(cell);
+						if (!details.isEmpty()) SCREEN_TOOLTIP.render(drawContext, details, mouseX, mouseY);
+					}
 				});
 				ScreenEvents.remove(screen).register((renderedScreen) -> {
 					cardElement.setRenderingInScreen(false);
@@ -144,7 +160,8 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 			}
 
 			cardElement.setCard(null);
-			hints.disconnect();
+			session.disconnect();
+			syncHud();
 		}));
 
 		ClientPlayNetworking.registerGlobalReceiver(ServerUpdateCardPayload.ID,
@@ -152,7 +169,8 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 					BingoCard card = payload.getCard();
 					if (card != null && !card.hasValidGrid()) card = null;
 					cardElement.setCard(card);
-					hints.setCard(card);
+					session.setCard(card);
+					syncHud();
 				});
 		ClientPlayNetworking.registerGlobalReceiver(ServerHotswapPayload.ID,
 				(payload, context) -> {
@@ -168,43 +186,23 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 				GLFW.GLFW_KEY_R,
 				category));
 
-//		ClientPlayNetworking.registerGlobalReceiver(EditTaskListPayload.ID,
-//				(payload, context) -> {
-//					context.client().setScreen(new BingoCardTaskListScreen(Text.empty(), payload.tasks()));
-//				});
-//
-//
-//		KeyBinding binding2 = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-//				"key.bingoreloadedcompanion.test2",
-//				InputUtil.Type.KEYSYM,
-//				GLFW.GLFW_KEY_Y,
-//				"category.bingoreloadedcompanion.test"));
-
-//		List<Task> testTasks = new ArrayList<>();
-//		for (int i = 0; i < 25; i++) {
-//			testTasks.add(new Task(Task.TaskCompletion.INCOMPLETE, Identifier.of("bingoreloaded:item"), Items.PAPER, 1));
-//		}
-//		BingoCard testCard5x = new BingoCard(BingoGamemode.HOTSWAP, 5, testTasks);
-//		BingoCard testCard3x = new BingoCard(BingoGamemode.REGULAR, 3, testTasks.subList(0, 9));
-//
-//		ClientTickEvents.END_CLIENT_TICK.register(c -> {
-//			if (binding.wasPressed()) {
-//				cardElement.setCard(testCard5x);
-////				c.setScreen(new BingoCardTaskListScreen(Text.empty(), List.of(new ItemTask(Identifier.of("minecraft:polished_granite"), 5), new ItemTask(Identifier.of("minecraft:budding_amethyst"), 1))));
-//			} else if (binding2.wasPressed()) {
-//				cardElement.setCard(testCard3x);
-//			}
-//		});
-
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			if (openPlan.consumeClick() && features.contains(Feature.PLANNER) && hints.card() != null && client.screen == null
+			if (openPlan.consumeClick() && Feature.canOpenPlanner(features) && session.card() != null && client.screen == null
 					&& client.player != null && !client.player.isSpectator()) {
-				client.setScreen(new PlanningScreen(hints));
+				client.setScreen(new PlanningScreen(session));
 			}
 			if (toggleCardVisibility.consumeClick()) {
 				cardElement.setVisible(cardElement.isHidden());
 			}
 		});
+	}
+
+	private static void syncHud() {
+		if (cardElement == null || session == null) return;
+		cardElement.setGlowEnabled(features.contains(Feature.GLOW));
+		cardElement.setHighlights(session.highlights());
+		cardElement.setRecommended(session.recommended());
+		syncedRevision = session.revision();
 	}
 
 	public static HudConfigManager getHudConfig() {
