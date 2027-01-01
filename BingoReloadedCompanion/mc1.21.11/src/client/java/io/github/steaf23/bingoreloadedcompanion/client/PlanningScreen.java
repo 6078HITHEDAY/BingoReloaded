@@ -25,6 +25,10 @@ final class PlanningScreen extends Screen {
 	private final List<FormattedCharSequence> lines = new ArrayList<>();
 	private int pathWidth;
 
+	private int rightX() {
+		return width / 2 + 8;
+	}
+
 	private int endX() {
 		return Math.min(width - 8, width / 2 + 183);
 	}
@@ -76,7 +80,7 @@ final class PlanningScreen extends Screen {
 
 	private ShoppingHit shoppingWindow(int offset) {
 		int y = top();
-		return new ShoppingHit(width / 2 + 8, endX(), y, (height - 2 * y) / ShoppingHit.HEIGHT,
+		return new ShoppingHit(rightX(), endX(), y, (height - 2 * y) / ShoppingHit.HEIGHT,
 				offset, hints.shopping().size());
 	}
 
@@ -151,7 +155,7 @@ final class PlanningScreen extends Screen {
 		}
 		int size = hints.card().size();
 		int step = pitch();
-		int x0 = left(), y0 = top(), right = width / 2 + 8;
+		int x0 = left(), y0 = top(), right = rightX();
 		int end = endX();
 		int bottom = height - y0;
 		g.fill(x0 - 7, y0 - 22, end + 6, bottom + 24, 0xEE101722);

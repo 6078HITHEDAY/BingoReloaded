@@ -16,6 +16,7 @@ public class CardGridTest {
 	}
 
 	@Test public void fullCardUsesExclusiveRightAndBottomEdges() {
+		assertEquals(110, CardGrid.HUD_SIZE);
 		assertEquals(0, CardGrid.cell(0, 0, 5));
 		assertEquals(5, CardGrid.cell(0, 22, 5));
 		assertEquals(24, CardGrid.cell(109.99, 109.99, 5));

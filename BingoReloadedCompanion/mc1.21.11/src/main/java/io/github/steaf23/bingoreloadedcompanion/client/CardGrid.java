@@ -3,6 +3,7 @@ package io.github.steaf23.bingoreloadedcompanion.client;
 public final class CardGrid {
 	private CardGrid() {}
 	private static final int PITCH = 22;
+	public static final int HUD_SIZE = 5 * PITCH;
 
 	public static int position(int coordinate, int size) {
 		return (coordinate + (size == 3 ? 1 : 0)) * PITCH;
