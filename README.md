@@ -1,3 +1,9 @@
+> [!WARNING]
+>
+> 声明：这个版本由 [6078HITHEDAY](https://github.com/6078HITHEDAY) 自行维护，基于 [Steaf23/BingoReloaded](https://github.com/Steaf23/BingoReloaded)。新增的辅助功能只来自本仓库。
+>
+> 这些功能默认关闭。是否开启，以及是否符合所在服务器的规则，由使用者自行决定并承担责任。请勿将这些改动归到上游作者身上。本仓库依照 [GPL-3.0](LICENSE) 按原样提供。
+
 <p align="center">
   <img alt="BingoReloaded Companion" src="BingoReloadedCompanion/mc1.21.11/src/client/resources/assets/bingoreloadedcompanion/icon.png" width="96">
 </p>
