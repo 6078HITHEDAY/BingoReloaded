@@ -5,6 +5,9 @@ import io.github.steaf23.bingoreloadedcompanion.card.BingoCard;
 import io.github.steaf23.bingoreloadedcompanion.card.HotswapTaskHolder;
 import io.github.steaf23.bingoreloadedcompanion.card.Task;
 import io.github.steaf23.bingoreloadedcompanion.client.BingoReloadedCompanionClient;
+import io.github.steaf23.bingoreloadedcompanion.client.CardGrid;
+import io.github.steaf23.bingoreloadedcompanion.client.config.Feature;
+import net.minecraft.util.Util;
 import io.github.steaf23.bingoreloadedcompanion.client.ExtraMath;
 import io.github.steaf23.bingoreloadedcompanion.client.TextColorGradient;
 import io.github.steaf23.bingoreloadedcompanion.client.util.ScreenHelper;
@@ -119,16 +122,21 @@ public class BingoCardHudElement implements HudElement {
 		wrappedTooltip = List.of();
 	}
 
-	public void tooltip(GuiGraphics context, int mouseX, int mouseY) {
+	public int cellAt(double mouseX, double mouseY) {
 		var placement = hudConfig.getHudPlacement(TASKS_ELEMENT);
-		if (card == null || isHidden() || !placement.visible() || details == null) return;
+		if (card == null || isHidden() || !placement.visible() || placement.transparency() <= 0
+				|| placement.scaleX() <= 0 || placement.scaleY() <= 0) return -1;
 		var rect = hudConfig.getUsedRectOfElement(TASKS_ELEMENT);
 		int scale = Minecraft.getInstance().getWindow().getGuiScale();
-		int offset = card.size() == 3 ? 22 : 0;
-		int x = (int) Math.floor((mouseX - rect.x()) * scale / placement.scaleX()) - offset;
-		int y = (int) Math.floor((mouseY - rect.y()) * scale / placement.scaleY()) - offset;
-		if (x < 0 || y < 0 || x >= 22 * card.size() || y >= 22 * card.size()) return;
-		var lines = details.apply(y / 22 * card.size() + x / 22);
+		return CardGrid.cell((mouseX - rect.x()) * scale / placement.scaleX(),
+				(mouseY - rect.y()) * scale / placement.scaleY(), card.size());
+	}
+
+	public void tooltip(GuiGraphics context, int mouseX, int mouseY) {
+		if (details == null) return;
+		int index = cellAt(mouseX, mouseY);
+		if (index < 0) return;
+		var lines = details.apply(index);
 		if (!lines.isEmpty()) renderDetails(context, lines, mouseX, mouseY);
 	}
 
@@ -199,9 +207,24 @@ public class BingoCardHudElement implements HudElement {
 		this.hudConfig = hudConfig;
 	}
 
+	private long[] glowUntil = new long[0];
+
 	public void setCard(@Nullable BingoCard card) {
 		if (card != null && !card.hasValidGrid()) card = null;
 		if (card != null && card.equals(this.card)) return;
+		if (card == null || this.card == null || card.size() != this.card.size() || card.mode() != this.card.mode()) {
+			glowUntil = new long[card == null ? 0 : card.tasks().size()];
+		} else if (BingoReloadedCompanionClient.features().contains(Feature.GLOW)) {
+			long until = Util.getMillis() + 900;
+			for (int i = 0; i < glowUntil.length; i++) {
+				Task old = this.card.tasks().get(i), next = card.tasks().get(i);
+				if (!next.completion().completed()) glowUntil[i] = 0;
+				else if (!old.completion().completed() && old.itemType() == next.itemType()
+						&& old.taskType().equals(next.taskType()) && old.requiredAmount() == next.requiredAmount()) {
+					glowUntil[i] = until;
+				}
+			}
+		}
 		this.card = card;
 		icons = card == null ? List.of() : card.tasks().stream()
 				.map(task -> task.itemType() == null ? ItemStack.EMPTY : new ItemStack(task.itemType(), task.requiredAmount()))
@@ -281,6 +304,7 @@ public class BingoCardHudElement implements HudElement {
 			int startOffsetX = tasksRect.x();
 			int startOffsetY = tasksRect.y();
 
+			long now = Util.getMillis();
 			int taskIdx = 0;
 			for (int y = 0; y < card.size(); y++) {
 				for (int x = 0; x < card.size(); x++) {
@@ -303,6 +327,10 @@ public class BingoCardHudElement implements HudElement {
 								ScreenHelper.addAlphaToColor(0xFFD457, (int) (64 * placement.transparency())));
 						context.fill(xStart + 7, yStart + 1, xStart + 14, yStart + 3,
 								ScreenHelper.addAlphaToColor(0xFFDF60, (int) (255 * placement.transparency())));
+					}
+					if (glowUntil[taskIdx] > now) {
+						int alpha = (int) (CardGrid.glowAlpha(glowUntil[taskIdx] - now) * placement.transparency());
+						context.renderOutline(xStart, yStart, 21, 21, ScreenHelper.addAlphaToColor(0x83FFB0, alpha));
 					}
 					taskIdx++;
 				}

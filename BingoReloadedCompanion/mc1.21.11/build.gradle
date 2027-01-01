@@ -28,6 +28,8 @@ fabricApi {
 }
 
 repositories {
+    maven { url = "https://maven.blamejared.com/"; content { includeGroup "mezz.jei" } }
+    maven { url = "https://maven.shedaniel.me/"; content { includeGroup "me.shedaniel" } }
     // Add repositories to retrieve artifacts from in here.
     // You should only use this when depending on other mods because
     // Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
@@ -40,6 +42,8 @@ repositories {
 }
 
 dependencies {
+    modCompileOnly("mezz.jei:jei-1.21.11-fabric:27.55.0.122") { transitive = false }
+    modCompileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:21.11.816") { transitive = false }
     testImplementation 'junit:junit:4.13.2'
     // To change the versions see the gradle.properties file
     minecraft "com.mojang:minecraft:${project.minecraft_version}"

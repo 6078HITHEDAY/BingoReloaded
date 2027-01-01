@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.Set;
 
 public enum Feature {
-	BORDERS, CHAT, MISSING, STEPS, PLANNER, LINE, INVENTORY, CONTAINER, SHOPPING, SMELTING;
+	BORDERS, CHAT, MISSING, STEPS, PLANNER, LINE, INVENTORY, CONTAINER, SHOPPING, SMELTING, EXPAND, GLOW;
 
 	public String key() {
 		return name().toLowerCase(Locale.ROOT);

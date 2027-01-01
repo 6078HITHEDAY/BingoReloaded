@@ -23,6 +23,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
@@ -105,6 +106,15 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
 			if (screen instanceof AbstractContainerScreen<?> containerScreen) {
 				cardElement.setRenderingInScreen(true);
+				ScreenMouseEvents.allowMouseClick(screen).register((current, click) -> {
+					if (click.button() != 0 || click.modifiers() != 0 || !features.contains(Feature.EXPAND)
+							|| !features.contains(Feature.PLANNER) || client.player == null || client.player.isSpectator()
+							|| !containerScreen.getMenu().getCarried().isEmpty() || hints.card() == null
+							|| cardElement.cellAt(click.x(), click.y()) < 0) return true;
+					current.onClose();
+					client.setScreen(new PlanningScreen(hints));
+					return false;
+				});
 				ScreenEvents.afterRender(screen).register((renderedScreen, drawContext, mouseX, mouseY, tickDelta) -> {
 
 					cardElement.renderFromScreen(drawContext, tickDelta);

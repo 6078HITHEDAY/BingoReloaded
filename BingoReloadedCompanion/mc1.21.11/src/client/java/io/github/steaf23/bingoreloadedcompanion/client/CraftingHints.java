@@ -66,6 +66,13 @@ final class CraftingHints {
 	private Set<Feature> features = Set.of();
 
 	void configure(Set<Feature> enabled) {
+		// HUD-only settings do not require a recipe scan.
+		var helpers = java.util.EnumSet.noneOf(Feature.class);
+		helpers.addAll(enabled);
+		helpers.remove(Feature.EXPAND);
+		helpers.remove(Feature.GLOW);
+		enabled = Set.copyOf(helpers);
+		if (features.equals(enabled) && !enabled.isEmpty()) return;
 		if (features.contains(Feature.SMELTING) != enabled.contains(Feature.SMELTING) || enabled.isEmpty()) {
 			clearRecipes();
 		}
@@ -178,6 +185,14 @@ final class CraftingHints {
 		Task task = card.tasks().get(index);
 		return !task.completion().completed() && ITEM_TASK.equals(task.taskType())
 				&& task.itemType() != null && task.itemType() != Items.AIR;
+	}
+
+	int selectionCount() { return selected.size(); }
+
+	void clearSelection() {
+		if (!ready() || selected.isEmpty()) return;
+		selected.clear();
+		updateShopping();
 	}
 
 	void toggle(int index) {
