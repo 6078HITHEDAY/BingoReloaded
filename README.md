@@ -1,90 +1,194 @@
-# BingoReloaded Companion · Fabric 1.21.11
+<p align="center">
+  <img alt="BingoReloaded Companion" src="BingoReloadedCompanion/mc1.21.11/src/client/resources/assets/bingoreloadedcompanion/icon.png" width="96">
+</p>
 
-BingoReloaded Companion 是由 [6078HITHEDAY](https://github.com/6078HITHEDAY) 独立维护的 Minecraft Fabric 客户端模组。默认显示服务器同步的 Bingo 任务卡，**所有辅助功能默认关闭**。
+<h1 align="center">BingoReloaded Companion</h1>
 
-## 开启辅助功能
+<p align="center">
+  Fabric <b>1.21.11</b> 客户端。进服后显示服务器同步的 Bingo 任务卡。<br>
+  辅助功能<b>默认全部关闭</b>，只保留任务卡本身。
+</p>
 
-安装适配 1.21.11 的 Mod Menu，在模组列表选中 BingoReloadedCompanion，点击配置按钮。悬停开关可查看说明。点击「完成」保存并立即生效，「取消」或 Esc 放弃更改。「全部关闭」后也需要点击「完成」。
+<p align="center">
+  <a href="https://github.com/6078HITHEDAY/BingoReloaded/releases/latest"><img alt="最新发布" src="https://img.shields.io/github/v/release/6078HITHEDAY/BingoReloaded?label=%E5%8F%91%E5%B8%83&color=3D8B5A"></a>
+  <a href="https://github.com/6078HITHEDAY/BingoReloaded/actions/workflows/companion-1.21.11.yml"><img alt="构建状态" src="https://img.shields.io/github/actions/workflow/status/6078HITHEDAY/BingoReloaded/companion-1.21.11.yml?label=%E6%9E%84%E5%BB%BA"></a>
+  <img alt="Minecraft 1.21.11" src="https://img.shields.io/badge/Minecraft-1.21.11-5B8C3A">
+  <img alt="Fabric Loader 0.18.4 或更高" src="https://img.shields.io/badge/Fabric-0.18.4%2B-C4A35A">
+  <img alt="Java 21" src="https://img.shields.io/badge/Java-21-C47B4A">
+  <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-555555"></a>
+</p>
 
-| 想使用的功能 | 建议开启的开关 |
+<p align="center">
+  <a href="https://github.com/6078HITHEDAY/BingoReloaded/releases/download/v1.6/bingoreloadedcompanion-1.6-mc1.21.11.jar"><img alt="下载 Companion 1.6" src="https://img.shields.io/badge/下载-Companion%201.6-3D8B5A?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/6078HITHEDAY/BingoReloaded/releases/tag/v1.6">1.6 发布说明</a>
+  &nbsp;·&nbsp;
+  <a href="#装进-12111">安装</a>
+  &nbsp;·&nbsp;
+  <a href="#按用途打开开关">功能开关</a>
+  &nbsp;·&nbsp;
+  <a href="#按键">按键</a>
+</p>
+
+当前正式包是 `bingoreloadedcompanion-1.6-mc1.21.11.jar`。计算在本地完成，服务器和其他玩家不用安装这个模组。
+
+## 装进 1.21.11
+
+1. 使用 Minecraft Java 版 **1.21.11**、Java 21、Fabric Loader **0.18.4** 或更高版本，并安装适配 1.21.11 的 Fabric API。
+2. 把 JAR 放进当前实例的 `mods` 文件夹。已有 Companion 时替换旧版，只留一个。
+3. 加入已开启任务卡同步的 BingoReloaded 服务器。同步协议与 Companion 1.4 相同。开局后屏幕上会出现任务卡。
+
+服务器没开同步时，客户端拿不到任务，也不会出现合成提示。
+
+可选模组，都要适配 1.21.11：
+
+| 模组 | 作用 |
 | --- | --- |
-| 只看哪些物品能做 | 任务格边框，可另开聊天提醒 |
-| 查看单格材料和制作顺序 | 缺失材料、制作步骤 |
-| 自选多个目标、浏览完整步骤 | 采集清单、制作步骤 |
-| 在背包或箱子里找物品 | 背包高亮、容器高亮可分别开启 |
-| 自动追踪推荐路线 | 连线推荐、悬浮清单 |
-| 加入烧炼时间和燃料估算 | 熔炼规划，可搭配任务格边框和制作步骤 |
+| Mod Menu | 图形界面里开关功能、调整 HUD |
+| JEI 或 REI | 在采集清单里查看配方和用途。装其中一个即可 |
 
-「HUD 布局」保留原先的移动、缩放和显隐设置，独立保存。开启悬浮清单后仍需在布局中保持该元素可见。未安装 Mod Menu 时，可在首次启动后退出游戏，将 `config/bingoreloadedcompanion-features.json` 中需要的选项改成 `true`，再启动游戏。原有的 `bingoreloadedcompanion.json` 布局文件不受影响。
+## 按用途打开开关
 
-以下说明适用于对应功能已开启时。
+Mod Menu 里选中 BingoReloadedCompanion，点配置。悬停开关可看说明。点「完成」后立即生效并保留到下次启动。「取消」或 Esc 放弃更改。「全部关闭」之后同样要点「完成」。
 
-## 任务卡合成提示
+| 想做的事 | 打开 |
+| --- | --- |
+| 看哪些物品现在能做 | 任务格边框。可再开聊天提醒 |
+| 看单格还缺什么、怎么做 | 缺失材料、制作步骤 |
+| 自选多个目标，合并缺口 | 采集清单、制作步骤 |
+| 在背包或箱子里找材料和目标 | 背包高亮、容器高亮。两个可以分开开 |
+| 跟着一条推荐路线去收集 | 连线推荐、悬浮清单 |
+| 把烧炼时间和燃料算进去 | 熔炼规划。可搭配任务格边框和制作步骤 |
+| 从任务卡点进清单 | 采集清单、点击展开任务卡 |
+| 完成时让那一格闪一下 | 任务完成高亮 |
+| 查配方或用途 | 采集清单，并安装 JEI 或 REI |
 
-边框只出现在未完成的物品任务上，颜色随背包内容变化。
+没装 Mod Menu 时，先启动一次再退出，把 `config/bingoreloadedcompanion-features.json` 里要开的项改成 `true`，然后重新进入游戏。`bingoreloadedcompanion.json` 只存 HUD 位置和缩放，两边互不影响。
 
-| 任务格 | 含义 | 背包示例 |
+「HUD 布局」仍是原来的移动、缩放和显隐。悬浮清单打开后，还要在布局里让这个元素保持可见。
+
+下面的说明都假设对应开关已经打开。
+
+## 边框只标未完成的物品
+
+颜色跟着背包变。进度、统计和其他非物品任务不加这层边框。
+
+<table>
+  <tr>
+    <td align="center" width="25%"><b>🟩 绿色</b><br>材料齐，可以直接合成<br><sub>8 个木板，可以做箱子</sub></td>
+    <td align="center" width="25%"><b>🟧 琥珀色</b><br>先做出中间材料<br><sub>2 个原木，先做成木板</sub></td>
+    <td align="center" width="25%"><b>🟦 浅蓝色</b><br>原料和估算燃料已齐，还要烧炼<br><sub>铁桶：3 个粗铁和 1 个煤炭</sub></td>
+    <td align="center" width="25%"><b>没有额外边框</b><br>材料不够、不用合成，或没有可用配方<br><sub>箱子任务，只有 1 个原木</sub></td>
+  </tr>
+</table>
+
+材料刚凑齐、而且不用烧炼时，本地聊天栏会提示可以合成。每个目标单独计算，几个格子可能在用同一批材料。提示不会自动合成、不会消耗物品，也不会发给其他玩家。
+
+开启「任务完成高亮」后，新完成的那一格会短暂亮起绿色描边。
+
+## 按 B 合并多个目标
+
+打开背包或容器，把鼠标移到未完成的物品格上，可以看到这一格还缺什么。悬停也能预览这一个目标的制作步骤。
+
+没有其他界面时按 <kbd>B</kbd> 打开采集清单。背包或容器开着时，<kbd>B</kbd> 不会打开它，改用下面的「点击展开」。左键多选，选中的格子是青色。右侧合并还缺的材料，滚轮翻页，Esc 关闭。快捷键可以在按键设置里改。
+
+不自己选格子时：
+
+- 普通 Bingo 的 3×3 和 5×5 会用金色标出推荐的一行、一列或一条对角线，清单跟着这条线。
+- 其他模式计算全部未完成的物品任务。
+- 取消最后一个自选格后，回到上面的默认范围。
+
+同时选中铁桶和剪刀、背包里有 3 个铁锭时，清单只显示还缺 2 个铁锭。计算会先留下背包里已经有的目标物，再让多个任务共用剩下的材料和合成余料。任务完成或被换掉后，对应选择会取消。
+
+清单右侧还可以看到完成进度和已选数量。悬停已完成的任务可以看到完成者。点「清空」会取消全部选择。
+
+点右上角「步骤」查看当前清单的完整制作顺序，再点「清单」回到缺口。只想看某一个物品时，单独选中那一格。
+
+开启「点击展开任务卡」后，鼠标没拿着物品时，左键点 HUD 上的任务格，会关掉当前背包或容器并打开这个面板。
+
+连线按估算成本从低到高排。每个未完成物品任务 1 分，每缺一份材料加 4 分，每合成一次加 1 分，未完成的非物品任务每格 32 分。背包或任务卡一变就重算。不算地形、物品稀有度和队友背包。清单只列物品任务。有多种材料可用时给出一种方案。搜索到上限时，可能直接列出中间产物。
+
+## 金色是目标，青色是材料
+
+| 位置 | 金色 | 青色 |
 | --- | --- | --- |
-| 🟩 绿色 | 材料齐全，可以直接合成 | 8 个木板 |
-| 🟧 琥珀色 | 先合成中间材料，再做目标物品 | 2 个原木，先做成 8 个木板 |
-| 🟦 浅蓝色 | 原料和估算燃料已齐，需要烧炼 | 铁桶任务，有 3 个粗铁和 1 个煤炭 |
-| 原样显示 | 材料不足、无需合成或没有可用配方 | 箱子任务，仅有 1 个原木 |
+| 背包 | 还没完成的目标物 | 当前清单要的原料、中间材料和燃料 |
+| 箱子等容器 | 同上，只作提示 | 同上。拿进背包之后才计入缺口 |
 
-刚凑齐材料、无需烧炼的合成目标会出现在本地聊天栏。每个目标单独计算，多个高亮格可能需要同一批材料。提示不会自动合成、消耗物品或向其他玩家发送消息。
+按 <kbd>R</kbd> 隐藏任务卡时，悬浮清单和这些槽位高亮一起隐藏。
 
-## 采集清单与连线推荐
+悬浮清单最多显示 4 种缺口，并注明还有几种。材料已经齐，或者打开了容器时，它会自己隐藏。位置和大小在 HUD 布局里调。
 
-- **查看缺口**。打开背包或容器，将鼠标移到屏幕任务卡的未完成物品格上，查看单个目标还缺哪些材料。
-- **按 B 打开采集清单**。左键点击物品格可多选，青色边框代表已选。右侧合并显示还缺的材料，滚轮浏览，Esc 关闭。可以在游戏按键设置中修改快捷键。
-- **跟随推荐路线**。普通 Bingo 的 3×3 和 5×5 任务卡会用金色标出推荐的行、列或对角线。不选格子时，清单默认跟随推荐线。其他模式默认计算全部未完成的物品任务。取消最后一个自选格即可恢复默认范围。
+## 烧炼单独算时间和燃料
 
-例如，同时选中铁桶和剪刀，背包里有 3 个铁锭，清单只会显示还缺 2 个铁锭。清单先预留已有目标物，再共用剩余背包材料和合成余料。任务完成或被替换后会取消对应选择。
+做铁桶、背包里有 3 个粗铁时，路径是：
 
-连线按估算成本从低到高推荐。每个未完成物品任务计 1 分，每缺一份材料加 4 分，每次合成加 1 分，未完成的非物品任务按每格 32 分估算。背包或任务卡变化后重新计算。不考虑地形、物品稀有度和队友背包。清单只列物品任务，存在多种可用材料时会给出一种方案，搜索达到上限时可能直接列出中间产物。
+```text
+1. 粗铁 ×3 → 铁锭 ×3
+   熔炉 30 秒，高炉 15 秒
+2. 铁锭 ×3 → 铁桶 ×1
+3. 燃料大约还要 1 个煤炭
+```
 
-## 背包高亮、悬浮清单和制作步骤
+有对应的高炉或烟熏炉配方时，步骤里会同时写出耗时。
 
-- **背包与容器**。金色边框标出未完成的目标物，青色边框标出当前清单的原料、中间材料和相关燃料。箱子里的物品取进背包后才计入库存。按 R 隐藏任务卡时，清单和槽位高亮也会隐藏。
-- **悬浮清单**。在游戏画面显示最多 4 种缺口和其余种数。材料齐全或打开容器时自动隐藏。可通过 Mod Menu 的 HUD 设置移动、缩放或隐藏清单。
-- **制作步骤**。悬停任务格可预览单个目标的步骤。按 B，点击右上角「步骤」查看当前清单的完整制作顺序，可用滚轮浏览。再点「清单」回到缺口列表。只想看某个物品时，单独选中该格。
-- **烧炼**。例如制作铁桶时，3 个粗铁先用熔炉烧成 3 个铁锭（30 秒，高炉 15 秒），再合成铁桶。若有对应的高炉或烟熏炉配方，步骤会同时显示其耗时。
+燃料按熔炉连续烧炼估算。先留出任务物和配方材料，再统计背包里剩下的煤炭、木炭、煤炭块、熔岩桶、竹子、木棍、干海带块、原木和木板。缺口折算成煤炭，可以用别的燃料代替。中途换炉、停炉或分成几炉，消耗可能更高。不读炉子里已经放进去的燃料，也不检查附近有没有炉子。
 
-燃料按熔炉连续工作估算，先预留任务物和配方材料，再统计背包中剩余的煤炭、木炭、煤炭块、熔岩桶、竹子、木棍、干海带块、原木和木板。缺口折算为煤炭，可用其他燃料替代。切换炉具、停炉或分炉可能增加消耗。不会读取炉内剩余燃料，也不检查附近是否已有炉具。
+## 配方搜索停在这些边界
 
-## 安装
+- 读取本机原版工作台的有序和无序配方。服务器上的自定义配方可能和提示不一致。
+- 多步合成会复用剩余材料。为了控制计算量，最多向下找 8 层，复杂配方可能漏报。
+- 包含原版熔炉配方，以及对应的高炉、烟熏炉耗时。
+- 不算装备烧成粒的回收配方，也不算营火、切石机、锻造台和特殊合成。
 
-1. 使用 Minecraft Java 版 **1.21.11**、Java 21、Fabric Loader 0.18.4 或更高版本，并安装适配 1.21.11 的 Fabric API。
-2. 把 `bingoreloadedcompanion-1.5-mc1.21.11.jar` 放进当前游戏实例的 `mods` 文件夹。已有 Companion 时请替换旧版，只保留一个版本。
-3. 加入支持 Companion 1.4 任务卡同步的 BingoReloaded 服务器，开始对局后查看屏幕上的任务卡。合成提示在本地运行，服务器和其他玩家无需安装此模组。
+在清单里，悬停未完成的物品任务或缺失材料：右键或 <kbd>R</kbd> 看配方，<kbd>U</kbd> 看用途。没装 JEI 或 REI，或者鼠标没放在可查的物品上时，这一步没有结果。
 
-如果服务器未启用任务卡同步，客户端就无法获取任务目标，也不会显示合成提示。
+## 按键
 
-## 支持范围
+| 按键 | 在哪里 | 做什么 |
+| --- | --- | --- |
+| <kbd>B</kbd> | 没有其他界面时 | 打开采集清单。需要已开启「采集清单」，并且任务卡已经同步 |
+| <kbd>R</kbd> | 游戏中 | 隐藏或显示任务卡，连带悬浮清单和槽位高亮 |
+| 左键 | 清单里的任务格 | 选中或取消。青色表示已选 |
+| 右键或 <kbd>R</kbd> | 清单里，鼠标在物品上 | 用 JEI 或 REI 查看配方 |
+| <kbd>U</kbd> | 清单里，鼠标在物品上 | 查看用途 |
+| 左键 | 背包或容器已打开，手里没拿物品 | 点 HUD 任务格，关掉当前界面并打开清单。需要「采集清单」和「点击展开任务卡」 |
+| Esc | 清单 | 关闭 |
 
-- 读取本地原版背包和工作台的有序、无序配方。服务器自定义配方可能与提示不同。
-- 支持多步合成和剩余材料复用。为控制计算开销，最多向下查找 8 层，复杂配方可能漏报。
-- 支持原版熔炉配方及对应的高炉、烟熏炉耗时。排除装备回收，不计算营火、切石、锻造和特殊合成配方。
+<details>
+<summary>从源码构建和发版</summary>
 
-## 自动构建与测试
+### 自动构建
 
-[GitHub Actions](https://github.com/6078HITHEDAY/BingoReloaded/actions/workflows/companion-1.21.11.yml) 在 PR 和 main 推送时运行共享及客户端测试，校验并上传客户端 JAR 和测试报告，也支持手动运行。
+[GitHub Actions](https://github.com/6078HITHEDAY/BingoReloaded/actions/workflows/companion-1.21.11.yml) 在 PR 和 `main` 推送时跑共享测试与客户端测试，校验并上传 JAR 和测试报告。也可以手动运行。
 
-## 发布 1.21.11 客户端
+### 发布下一版
 
-1. 将 `BingoReloadedCompanion/mc1.21.11/gradle.properties` 的 `mod_version` 更新为目标版本，例如 `1.7`。可在 [发布说明目录](.github/companion-notes) 添加 `v1.7.md`，只写「本版变化」的正文。没有文案时自动列出上一版本以来最近 30 条非合并提交。
-2. 将修改合入 main，查看 Actions 运行摘要里的发布说明预览。确认后给该提交打标签并推送，例如 `git tag v1.7 origin/main`（先执行 `git fetch origin main` 更新引用），然后执行 `git push origin v1.7`。
-3. 推送与版本号匹配的 `v主版本.次版本` 或 `v主版本.次版本.补丁号` 标签会自动构建、测试并创建正式 GitHub Release，附上 JAR、直链、SHA-256 和构建记录。无需预先创建 Release。普通分支、PR 和手动运行不会发布，也不会覆盖已有版本。
+1. 把 `BingoReloadedCompanion/mc1.21.11/gradle.properties` 里的 `mod_version` 改成目标版本，例如 `1.7`。可以在 [`.github/companion-notes`](.github/companion-notes) 放一份 `v1.7.md`，只写「本版变化」的正文。没有这份文件时，自动列出上一版以来最近 30 条非合并提交。
+2. 把修改合进 `main`，先看 Actions 摘要里的发布说明预览。确认后给那个提交打标签并推送：
 
-## 从源码构建
+```sh
+git fetch origin main
+git tag v1.7 origin/main
+git push origin v1.7
+```
 
-在仓库根目录使用 Gradle 9.6 和 JDK 25 执行以下命令。编译目标为 Java 21。
+3. 与 `mod_version` 一致的 `v主版本.次版本` 或 `v主版本.次版本.补丁号` 标签会构建、测试，并创建正式 Release，附上 JAR、直链、SHA-256 和构建记录。不用事先建 Release。普通分支、PR 和手动运行不会发布，也不会覆盖已有版本。
+
+### 本地构建
+
+在仓库根目录用 Gradle 9.6 和 JDK 25 执行。编译目标是 Java 21。
 
 ```sh
 gradle -p BingoReloadedCompanion/mc1.21.11 test remapJar
 ```
 
-成品位于 `BingoReloadedCompanion/mc1.21.11/build/libs/`。请保留整个仓库目录结构，1.21.11 子项目会复用父目录中的材料匹配算法和单元测试。根目录默认项目面向 26.3。
+成品在 `BingoReloadedCompanion/mc1.21.11/build/libs/`。保留整个仓库目录。1.21.11 子项目会复用父目录里的材料匹配算法和单元测试。根目录默认项目面向 26.3。
 
-## 致谢与许可
+</details>
 
-本项目基于 [Steaf23/BingoReloaded](https://github.com/Steaf23/BingoReloaded) 开发，感谢 Steaf23 和所有原项目贡献者。玩法、指令与服务端配置可参考 [BingoReloaded Wiki](https://github.com/Steaf23/BingoReloaded/wiki/Overview)。本项目沿用 [GPL-3.0 许可证](LICENSE)。
+## 来源与许可
+
+本仓库由 [6078HITHEDAY](https://github.com/6078HITHEDAY) 在 [Steaf23/BingoReloaded](https://github.com/Steaf23/BingoReloaded) 之上独立维护。玩法、指令和服务端配置见 [BingoReloaded Wiki](https://github.com/Steaf23/BingoReloaded/wiki/Overview)。许可证是 [GPL-3.0](LICENSE)。
