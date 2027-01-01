@@ -25,11 +25,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/6078HITHEDAY/BingoReloaded/releases/download/v1.6/bingoreloadedcompanion-1.6-mc1.21.11.jar"><img alt="下载 Companion 1.6" src="https://img.shields.io/badge/下载-Companion%201.6-3D8B5A?style=for-the-badge"></a>
+  <a href="https://github.com/6078HITHEDAY/BingoReloaded/releases/download/v1.7/bingoreloadedcompanion-1.7-mc1.21.11.jar"><img alt="下载 Companion 1.7" src="https://img.shields.io/badge/下载-Companion%201.7-3D8B5A?style=for-the-badge"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/6078HITHEDAY/BingoReloaded/releases/tag/v1.6">1.6 发布说明</a>
+  <a href="https://github.com/6078HITHEDAY/BingoReloaded/releases/tag/v1.7">1.7 发布说明</a>
   &nbsp;·&nbsp;
   <a href="#装进-12111">安装</a>
   &nbsp;·&nbsp;
@@ -38,7 +38,7 @@
   <a href="#按键">按键</a>
 </p>
 
-当前正式包是 `bingoreloadedcompanion-1.6-mc1.21.11.jar`。计算在本地完成，服务器和其他玩家不用安装这个模组。
+当前正式包是 `bingoreloadedcompanion-1.7-mc1.21.11.jar`。计算在本地完成，服务器和其他玩家不用安装这个模组。
 
 ## 装进 1.21.11
 
@@ -174,13 +174,13 @@ Mod Menu 里选中 BingoReloadedCompanion，点配置。悬停开关可看说明
 
 ### 发布下一版
 
-1. 把 `BingoReloadedCompanion/mc1.21.11/gradle.properties` 里的 `mod_version` 改成目标版本，例如 `1.7`。可以在 [`.github/companion-notes`](.github/companion-notes) 放一份 `v1.7.md`，只写「本版变化」的正文。没有这份文件时，自动列出上一版以来最近 30 条非合并提交。
+1. 把 `BingoReloadedCompanion/mc1.21.11/gradle.properties` 里的 `mod_version` 改成目标版本，例如 `1.8`。可以在 [`.github/companion-notes`](.github/companion-notes) 放一份 `v1.8.md`，只写「本版变化」的正文。没有这份文件时，自动列出上一版以来最近 30 条非合并提交。
 2. 把修改合进 `main`，先看 Actions 摘要里的发布说明预览。确认后给那个提交打标签并推送：
 
 ```sh
 git fetch origin main
-git tag v1.7 origin/main
-git push origin v1.7
+git tag v1.8 origin/main
+git push origin v1.8
 ```
 
 3. 与 `mod_version` 一致的 `v主版本.次版本` 或 `v主版本.次版本.补丁号` 标签会构建、测试，并创建正式 Release，附上 JAR、直链、SHA-256 和构建记录。不用事先建 Release。普通分支、PR 和手动运行不会发布，也不会覆盖已有版本。
