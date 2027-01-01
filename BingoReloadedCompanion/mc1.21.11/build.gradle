@@ -122,3 +122,17 @@ remapJar {
 // Both client versions use the same inventory-only planner and tests.
 sourceSets.main.java.srcDir '../src/main/java/io/github/steaf23/bingoreloadedcompanion/client'
 sourceSets.test.java.srcDir '../src/test/java'
+
+// Publish the actual remapped archive name even when remapJar is up to date.
+tasks.register('releaseArtifact') {
+    def archive = tasks.named('remapJar').flatMap { it.archiveFile }
+    dependsOn archive
+    doLast {
+        def output = providers.environmentVariable('GITHUB_OUTPUT').get()
+        def name = archive.get().asFile.name
+        if (!(name ==~ /[A-Za-z0-9][A-Za-z0-9._-]*\.jar/)) {
+            throw new GradleException("Invalid release archive name")
+        }
+        new File(output).append("jar=${name}\n", 'UTF-8')
+    }
+}

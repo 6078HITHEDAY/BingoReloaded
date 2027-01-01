@@ -15,6 +15,9 @@ jobs:
     name: Fabric 1.21.11 build and tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      jar: ${{ steps.build.outputs.jar }}
+      digest: ${{ steps.notes.outputs.digest }}
     defaults:
       run:
         working-directory: BingoReloadedCompanion/mc1.21.11
@@ -43,28 +46,28 @@ jobs:
         with:
           gradle-version: '9.6.0'
       - name: Run shared and client tests, then remap for Java 21
-        run: gradle --no-daemon --stacktrace test remapJar
-      - name: Verify test discovery and release JAR
+        id: build
+        run: gradle --no-daemon --stacktrace test releaseArtifact
+      - name: Verify test discovery
         run: |
           python3 - <<'PY'
-          import json, os, pathlib, zipfile, xml.etree.ElementTree as ET
+          import pathlib, xml.etree.ElementTree as ET
           root = pathlib.Path("build")
           suites = [ET.parse(p).getroot() for p in root.glob("test-results/test/TEST-*.xml")]
           names = {s.attrib["name"].split(".")[-1] for s in suites}
           required = {"PlanningTest", "CraftingPlannerTest", "IngredientMatcherTest",
-                      "CookingPlanTest", "FeatureTest", "BingoCardTest"}
+                      "CookingPlanTest", "FeatureTest", "BingoCardTest",
+                      "CardGridTest", "ShoppingHitTest", "CompletionGlowTest"}
           if required - names:
               raise SystemExit(f"Missing test suites: {required - names}")
           print("Tests:", sum(int(s.attrib["tests"]) for s in suites))
-          version = os.environ["VERSION_TAG"][1:]
-          with zipfile.ZipFile(root / f"libs/bingoreloadedcompanion-{version}-mc1.21.11.jar") as jar:
-              meta = json.loads(jar.read("fabric.mod.json"))
-              assert meta["version"] == version and meta["depends"]["minecraft"] == "1.21.11"
-              assert jar.testzip() is None
           PY
       - name: Test release notes
         run: python3 -B -m unittest discover -s "$GITHUB_WORKSPACE/.github/scripts"
-      - name: Prepare Chinese release notes
+      - name: Verify client JAR and prepare Chinese release notes
+        id: notes
+        env:
+          CLIENT_JAR: ${{ steps.build.outputs.jar }}
         run: python3 "$GITHUB_WORKSPACE/.github/scripts/companion_notes.py"
       - name: Upload test reports
         if: always()
@@ -76,7 +79,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: companion-1.21.11
-          path: BingoReloadedCompanion/mc1.21.11/build/libs/*-mc1.21.11.jar
+          path: BingoReloadedCompanion/mc1.21.11/build/libs/${{ steps.build.outputs.jar }}
           if-no-files-found: error
       - name: Save release notes
         if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -105,13 +108,17 @@ jobs:
       - name: Publish the tested JAR without replacing existing releases
         shell: bash
         env:
+          CLIENT_JAR: ${{ needs.companion.outputs.jar }}
+          EXPECTED_SHA256: ${{ needs.companion.outputs.digest }}
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="$GITHUB_REF_NAME"
           version="${tag#v}"
-          jar="bingoreloadedcompanion-$version-mc1.21.11.jar"
+          jar="$CLIENT_JAR"
+          [[ "$jar" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*[.]jar$ ]]
           test -s "$jar"
           digest=$(sha256sum "$jar" | cut -d' ' -f1)
+          [[ "$digest" == "$EXPECTED_SHA256" ]]
           grep -Fxq "\`$digest\`" release.md
           current=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
           [[ "$current" == "$GITHUB_SHA" ]] || { echo "::error::Tag moved during build"; exit 1; }

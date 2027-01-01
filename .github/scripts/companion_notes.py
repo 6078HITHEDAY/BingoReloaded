@@ -1,5 +1,7 @@
 """Prepare the same Markdown preview for CI and for tagged Companion releases."""
 import hashlib
+import json
+import zipfile
 import os
 from pathlib import Path
 import re
@@ -8,8 +10,18 @@ import subprocess
 env = os.environ
 tag = env["VERSION_TAG"]
 version = tag[1:]
-file = f"bingoreloadedcompanion-{version}-mc1.21.11.jar"
-digest = hashlib.sha256((Path("build/libs") / file).read_bytes()).hexdigest()
+file = env["CLIENT_JAR"]
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*[.]jar", file):
+    raise ValueError("Invalid release archive name")
+archive = Path("build/libs") / file
+with zipfile.ZipFile(archive) as jar:
+    meta = json.loads(jar.read("fabric.mod.json"))
+    if (meta["id"] != "bingoreloadedcompanion" or meta["version"] != version
+            or meta["depends"]["minecraft"] != "1.21.11" or jar.testzip() is not None):
+        raise ValueError("Invalid Companion release archive")
+digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+    output.write(f"digest={digest}\n")
 repo = f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}"
 root = Path(env["GITHUB_WORKSPACE"])
 notes = root / ".github" / "companion-notes" / f"{tag}.md"
