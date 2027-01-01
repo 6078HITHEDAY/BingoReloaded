@@ -69,6 +69,12 @@ BingoReloaded Companion 是由 [6078HITHEDAY](https://github.com/6078HITHEDAY) �
 
 [GitHub Actions](https://github.com/6078HITHEDAY/BingoReloaded/actions/workflows/companion-1.21.11.yml) 在 PR 和 main 推送时运行共享及客户端测试，校验并上传客户端 JAR 和测试报告，也支持手动运行。
 
+## 发布 1.21.11 客户端
+
+1. 将 `BingoReloadedCompanion/mc1.21.11/gradle.properties` 的 `mod_version` 更新为目标版本，例如 `1.7`。可在 [发布说明目录](.github/companion-notes) 添加 `v1.7.md`，只写「本版变化」的正文。没有文案时自动列出上一版本以来最近 30 条非合并提交。
+2. 将修改合入 main，查看 Actions 运行摘要里的发布说明预览。确认后给该提交打标签并推送，例如 `git tag v1.7 origin/main`（先执行 `git fetch origin main` 更新引用），然后执行 `git push origin v1.7`。
+3. 推送与版本号匹配的 `v主版本.次版本` 或 `v主版本.次版本.补丁号` 标签会自动构建、测试并创建正式 GitHub Release，附上 JAR、直链、SHA-256 和构建记录。无需预先创建 Release。普通分支、PR 和手动运行不会发布，也不会覆盖已有版本。
+
 ## 从源码构建
 
 在仓库根目录使用 Gradle 9.6 和 JDK 25 执行以下命令。编译目标为 Java 21。
