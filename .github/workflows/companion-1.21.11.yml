@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v[0-9]*']
   workflow_dispatch:
 
 permissions:
@@ -21,6 +22,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Check Companion version before building
+        shell: bash
+        run: |
+          version=$(awk -F= '$1 ~ /^[[:space:]]*mod_version[[:space:]]*$/ {gsub(/[[:space:]]/, "", $2); print $2}' gradle.properties)
+          loader=$(awk -F= '$1 ~ /^[[:space:]]*loader_version[[:space:]]*$/ {gsub(/[[:space:]]/, "", $2); print $2}' gradle.properties)
+          [[ "$version" =~ ^[0-9]+[.][0-9]+([.][0-9]+)?$ && "$loader" =~ ^[0-9.]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag must match mod_version (expected v$version)"
+            exit 1
+          fi
+          echo "VERSION_TAG=v$version" >> "$GITHUB_ENV"
+          echo "LOADER_VERSION=$loader" >> "$GITHUB_ENV"
       - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
         with:
           distribution: temurin
@@ -33,7 +47,7 @@ jobs:
       - name: Verify test discovery and release JAR
         run: |
           python3 - <<'PY'
-          import json, pathlib, zipfile, xml.etree.ElementTree as ET
+          import json, os, pathlib, zipfile, xml.etree.ElementTree as ET
           root = pathlib.Path("build")
           suites = [ET.parse(p).getroot() for p in root.glob("test-results/test/TEST-*.xml")]
           names = {s.attrib["name"].split(".")[-1] for s in suites}
@@ -42,13 +56,14 @@ jobs:
           if required - names:
               raise SystemExit(f"Missing test suites: {required - names}")
           print("Tests:", sum(int(s.attrib["tests"]) for s in suites))
-          version = next(line.split("=")[1].strip() for line in pathlib.Path("gradle.properties")
-                         .read_text().splitlines() if line.strip().startswith("mod_version"))
+          version = os.environ["VERSION_TAG"][1:]
           with zipfile.ZipFile(root / f"libs/bingoreloadedcompanion-{version}-mc1.21.11.jar") as jar:
               meta = json.loads(jar.read("fabric.mod.json"))
               assert meta["version"] == version and meta["depends"]["minecraft"] == "1.21.11"
               assert jar.testzip() is None
           PY
+      - name: Prepare Chinese release notes
+        run: python3 "$GITHUB_WORKSPACE/.github/scripts/companion_notes.py"
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -61,3 +76,42 @@ jobs:
           name: companion-1.21.11
           path: BingoReloadedCompanion/mc1.21.11/build/libs/*-mc1.21.11.jar
           if-no-files-found: error
+      - name: Save release notes
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: companion-notes
+          path: BingoReloadedCompanion/mc1.21.11/build/release.md
+          if-no-files-found: error
+
+  release:
+    name: Publish Companion release
+    needs: companion
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: companion-release-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: companion-1.21.11
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: companion-notes
+      - name: Publish the tested JAR without replacing existing releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          jar="bingoreloadedcompanion-$version-mc1.21.11.jar"
+          test -s "$jar"
+          digest=$(sha256sum "$jar" | cut -d' ' -f1)
+          grep -Fxq "\`$digest\`" release.md
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+          [[ "$current" == "$GITHUB_SHA" ]] || { echo "::error::Tag moved during build"; exit 1; }
+          gh release create "$tag" "$jar" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "BingoReloaded Companion $version · Fabric 1.21.11" --notes-file release.md
